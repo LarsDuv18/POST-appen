@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>POST – säsongsappen</title>
+<meta name="description" content="En app för ett golfsällskaps säsongstävling, byggd från en Excelfil. Spelare underhålls, resultat registreras per runda med automatisk poängfördelning, birdies, eagles och hole-in-one loggas separat och väder sparas per speltillfälle. Data delas mellan alla som öppnar appen. Liknar ett scorekort och en enkel tävlingstabell.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: klubbhusets anslagstavla – sakligt, glatt, tydligt
+   IDEA: ett scorekort och en resultattavla för en vintertävling
+   PICTURE: ställningstabellen själv, stor och läsbar högst upp
+   COLOUR+TYPE: fairwaygrön botten, vitt kort, flaggul accent; Barlow Condensed + Inter
+   LAYOUT: grönt band med flikar, vita kort under, en kolumn på mobil */
+:root{color-scheme:light dark;--bg:light-dark(#f4f6f3,#0f1a15);--card:light-dark(#fff,#16241d);--ink:light-dark(#14211b,#e7efe9);--mute:light-dark(#5b6b62,#9db0a5);--line:light-dark(#dfe6e1,#27392f);--green:#1f4d3a;--green2:light-dark(#2f6b51,#4f9a77);--flag:#f2c230;--red:light-dark(#b3412e,#ff8a73)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Inter,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 16px;cursor:pointer}
+button.pri{background:var(--green2);color:#fff;border-color:transparent;font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--flag);outline-offset:2px}
+input,select,textarea{min-height:44px;width:100%;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg)}
+label{display:block;font-size:13px;color:var(--mute);font-weight:500}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<style>
+header{background:var(--green);color:#fff;padding:22px max(5vw,16px) 0}
+header .top{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between;max-width:1240px;margin:0 auto}
+header h1{font-size:clamp(34px,6vw,52px)}
+header h1 span{color:var(--flag)}
+header p{margin:4px 0 0;color:#cfe3d7;font-size:15px}
+#status{font-size:13px;color:#cfe3d7;display:flex;align-items:center;gap:8px}
+#status i{width:9px;height:9px;border-radius:50%;background:#999;display:inline-block}
+#status.ok i{background:#7be0a6}#status.err i{background:#ff8a73}
+#role{font-size:13px;font-weight:600;background:var(--flag);color:#14211b;border-radius:99px;padding:4px 10px;white-space:nowrap}
+body.ro [data-new-round],body.ro #newEvent,body.ro #newPlayer,body.ro [data-edit-round],body.ro [data-edit-player],body.ro [data-del-event]{display:none}
+nav{display:flex;gap:4px;max-width:1240px;margin:18px auto 0;overflow-x:auto}
+nav a{flex:none;color:#e5f1ea;text-decoration:none;padding:12px 16px;border-radius:12px 12px 0 0;font-weight:600}
+nav a[aria-current]{background:var(--bg);color:var(--ink)}
+#season{width:auto;min-height:40px;background:#174030;color:#fff;border-color:#2f6b51}
+</style>
+<header>
+  <div class="top">
+    <div><h1>POST <span>Peninsula</span> other season tour</h1><p>Resultat, birdies och väder för hela gänget, på samma ställe.</p></div>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><div style="display:flex;flex-direction:column;gap:2px"><select id="season" aria-label="Säsong"></select><small id="snote" style="color:#cfe3d7;font-size:12px" hidden>* Siffror finns ej i appen</small></div><span id="role" hidden></span><button id="logout" hidden style="min-height:36px;padding:0 12px;background:transparent;color:#fff;border-color:#2f6b51">Logga ut</button><div id="status"><i></i><span>Ansluter…</span></div></div>
+  </div>
+  <nav id="tabs">
+    <a href="#stallning">Ställning</a><a href="#rundor">Rundor</a><a href="#birdies">Birdies &amp; HIO</a><a href="#spelare">Spelare</a><a href="#handicap">Handicap</a><a href="#final">Final</a><a href="#historik">All-time Records</a><a href="#behorighet" id="navAcc" hidden>Administration</a><a href="#om">Så är appen byggd</a>
+  </nav>
+</header>
+
+<style>
+main{max-width:1240px;margin:0 auto;padding:24px max(5vw,16px) 60px}
+section[data-view]{display:none}section[data-view].on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:clamp(16px,2.4vw,26px);margin-bottom:20px}
+.head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.head h2{font-size:32px}
+table{width:100%;border-collapse:collapse}
+th{font-size:13px;color:var(--mute);font-weight:600;text-align:left;padding:8px 10px;border-bottom:2px solid var(--line)}
+td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}
+.lead td{font-weight:600}.lead td:first-child{color:var(--green2)}
+.big{font-family:"Barlow Condensed";font-size:24px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-bottom:20px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.kpi b{display:block;font-family:"Barlow Condensed";font-size:clamp(28px,4vw,38px);line-height:1.1}
+.kpi span{font-size:13px;color:var(--mute)}
+.empty{color:var(--mute);padding:20px 0}
+.bar{display:grid;grid-template-columns:7em minmax(0,1fr) 4.5em;gap:10px;align-items:center;margin:6px 0}.bar i{display:block;height:22px;border-radius:6px;background:var(--green2)}.bar i.top{background:var(--flag)}
+:root{--c1:light-dark(#1f4d3a,#5fb08a);--c2:#f2c230;--c3:light-dark(#3b6fb6,#7aa7e6)}
+.tchart{display:grid;grid-template-columns:7em minmax(0,1fr) 2.5em;column-gap:12px;row-gap:10px;align-items:center;position:relative}
+.tchart .tr{position:relative;z-index:1;height:26px}.tchart .tr>div{height:100%;border-radius:0 6px 6px 0;overflow:hidden}.tchart .tr i{display:block;height:100%}
+.grid-ov{grid-column:2;position:relative;align-self:stretch;pointer-events:none}.grid-ov b{position:absolute;top:-4px;bottom:-8px;width:1px;background:var(--line);transform:translateX(-.5px)}
+.axis{position:relative;height:18px;font-size:13px;color:var(--mute)}.axis em{position:absolute;top:0;transform:translateX(-50%);font-style:normal;font-variant-numeric:tabular-nums}
+.legend{display:flex;flex-wrap:wrap;gap:18px;margin-top:16px;font-size:14px}.legend i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px}
+.fig{position:relative}.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.sw{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:8px}
+.up{color:var(--red)}.down{color:var(--green2);font-weight:600}
+.aw{display:grid;grid-template-columns:minmax(0,1fr) 4em minmax(140px,220px);gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.tag{display:inline-block;font-size:13px;padding:2px 8px;border-radius:99px;background:light-dark(#e7f1eb,#21382c);margin:2px 4px 2px 0;white-space:nowrap}
+.tag.hio{background:var(--flag);color:#14211b;font-weight:600}
+.round{border-top:1px solid var(--line);padding:16px 0;display:grid;grid-template-columns:110px minmax(0,1fr) auto;gap:14px;align-items:start}
+.round:first-of-type{border-top:0}
+.round .d{font-family:"Barlow Condensed";font-size:26px;line-height:1}
+.round .d small{display:block;font-family:Inter;font-size:13px;color:var(--mute);margin-top:4px}
+.round p{margin:6px 0 0;color:var(--mute);font-size:15px}
+@media(max-width:600px){.round{grid-template-columns:1fr}table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<style>
+body.out main>section,body.out nav,body.out #season,body.out #snote{display:none!important}
+#authBox{max-width:440px;margin:6vh auto}
+#authBox .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+#authBox a{color:var(--green2);cursor:pointer}
+</style>
+<main>
+  <div id="authBox" class="card" hidden>
+    <h2 style="font-size:32px;margin-bottom:6px" id="authTitle">Logga in</h2>
+    <p style="color:var(--mute);margin:0 0 14px" id="authLead">Logga in med din e-post och ditt lösenord. Första gången: välj Skapa konto.</p>
+    <form id="authForm">
+      <label>E-post<input id="aEmail" type="email" autocomplete="email" required></label>
+      <div style="height:10px"></div>
+      <label id="aPwWrap">Lösenord<input id="aPw" type="password" autocomplete="current-password" minlength="8" required></label>
+      <div class="row"><button class="pri" id="aLogin">Logga in</button><button type="button" id="aSignup">Skapa konto</button></div>
+      <p style="font-size:14px;margin:12px 0 0"><a id="aForgot">Glömt lösenordet?</a></p>
+      <p id="aMsg" style="font-size:14px;margin:10px 0 0"></p>
+    </form>
+  </div>
+  <div id="note" class="card" hidden></div>
+
+  <section data-view="stallning">
+    <div class="kpis" id="kpis"></div>
+    <div class="card">
+      <div class="head"><h2>Ställning</h2><button class="pri" data-new-round>+ Registrera runda</button></div>
+      <div class="scroll"><table class="stack" id="standings"></table></div>
+      <div style="margin-top:26px"><h3 style="font-size:24px;margin-bottom:6px">Utveckling per runda</h3><p style="font-size:13px;color:var(--mute);margin:0 0 8px">Ackumulerad totalpoäng efter varje speltillfälle.</p>
+        <div class="fig" id="curvefig" style="min-height:360px"><svg id="curve" role="img" aria-label="Kurvdiagram över ackumulerade poäng per spelare"></svg></div>
+        <div class="legend" id="curveleg"></div></div>
+      <div id="phchart" style="margin-top:26px"></div>
+      <p style="font-size:13px;color:var(--mute);margin:12px 0 0">Total = rundpoäng + birdie 1 · eagle 5 · HIO 25 · albatross 50 + bonus- och finalpoäng (Extra). P/H = resultat per spelat hål.</p>
+    </div>
+  </section>
+
+  <section data-view="handicap">
+    <div class="card">
+      <div class="head"><h2>Handicaputveckling</h2></div>
+      <div class="scroll"><table class="stack" id="hcp"></table></div>
+      <p style="font-size:13px;color:var(--mute);margin:12px 0 0">Hcp mitt uppdateras från 2 januari och hcp slut från 1 maj. Ändra värdena under fliken Spelare. Grönt = sänkt handicap.</p>
+    </div>
+  </section>
+  <section data-view="final">
+    <div class="card">
+      <div class="head"><h2>Finaldagen</h2></div>
+      <div id="finalbox"></div>
+    </div>
+  </section>
+
+  <section data-view="rundor">
+    <div class="card">
+      <div class="head"><h2>Speltillfällen</h2><button class="pri" data-new-round>+ Ny runda</button></div>
+      <div id="rounds"></div>
+    </div>
+  </section>
+
+  <section data-view="birdies">
+    <div class="card">
+      <div class="head"><h2>Birdies, eagles &amp; hole-in-one</h2><button class="pri" id="newEvent">+ Registrera</button></div>
+      <div class="scroll"><table class="stack" id="league"></table></div>
+    </div>
+    <div class="card"><div class="head"><h2>Logg</h2></div><div class="scroll"><table class="stack" id="events"></table></div></div>
+  </section>
+
+  <section data-view="spelare">
+    <div class="card">
+      <div class="head"><h2>Spelare</h2><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><label for="pfilter" style="font-size:14px">Status</label><select id="pfilter" style="width:auto"><option value="alla">Alla</option><option value="aktiv">Aktiv</option><option value="vilande">Vilande</option></select><button class="pri" id="newPlayer">+ Ny spelare</button></div></div>
+      <div class="scroll"><table class="stack" id="players"></table></div>
+    </div>
+  </section>
+
+  <section data-view="historik">
+    <div class="card">
+      <div class="head"><h2>Titles by Player</h2></div>
+      <div class="scroll"><table class="stack" id="titles"></table></div>
+    </div>
+    <div class="card">
+      <div class="head"><h2>Year by year</h2></div>
+      <div class="scroll"><table class="stack" id="yby"></table></div>
+      <p style="font-size:13px;color:var(--mute);margin:12px 0 0">Säsongerna 2003-04 till 2025-26, från historiktabellen i Excelfilen (för 2003-04 till 2005-06 finns bara champion). Delade titlar räknas en gång för varje spelare.</p>
+    </div>
+    <div class="card">
+      <div class="head"><h2>Titles by Player (all seasons)</h2></div>
+      <div id="tbars"></div>
+      <div class="legend"><span><i style="background:var(--c1)"></i>Championships</span><span><i style="background:var(--c2)"></i>Birdie &amp; HIO</span><span><i style="background:var(--c3)"></i>P/H Titles</span></div>
+    </div>
+  </section>
+
+  <section data-view="behorighet">
+    <div class="card" id="exportCard">
+      <div class="head"><h2>Säkerhetskopia</h2><button class="pri" id="exportBtn">Ladda ner all data (Excel)</button></div>
+      <p id="exMsg" style="font-size:13px;color:var(--mute);margin:0">En Excelfil med flikarna Ställning, Rundor, Resultat, Birdies &amp; HIO, Spelare, Final, Historik och Inställningar – alla säsonger. Gör gärna en kopia efter varje månad.</p>
+    </div>
+    <div class="card" id="paramsCard">
+      <div class="head"><h2>Parametrar</h2></div>
+      <form id="pf2" style="display:flex;flex-wrap:wrap;gap:12px;align-items:end;max-width:520px">
+        <div style="flex:1 1 200px"><label for="pSeason">Aktiv säsong</label><input id="pSeason" placeholder="2026-27" pattern="\d{4}-\d{2}" required></div>
+        <button class="pri">Spara</button>
+      </form>
+      <p id="pMsg" style="font-size:13px;color:var(--mute);margin:10px 0 0">Säsongen som visas när någon öppnar appen. Skriv som 2026-27.</p>
+    </div>
+    <div class="card">
+      <div class="head"><h2>Behörighet</h2></div>
+      <div id="access"></div>
+      <p style="font-size:13px;color:var(--mute);margin:14px 0 0">Alla som har skapat ett konto visas här. Ett nytt konto har rollen <b>Väntar</b> och ser ingenting förrän du ger det en roll. Koppla också kontot till rätt spelare. Skicka länken till appen till spelarna och be dem välja <b>Skapa konto</b>.</p>
+    </div>
+  </section>
+
+  <section data-view="om">
+    <div class="card" style="max-width:820px">
+      <h2 style="font-size:32px;margin-bottom:12px">Så är appen byggd</h2>
+      <p>Appen är <b>en HTML-fil</b> med tre delar: HTML (strukturen), CSS (utseendet) och JavaScript (logiken), plus filen <code>history.json</code> med äldre säsonger. Sidan ligger gratis på GitHub Pages och datan i en gratis Supabase-databas (Postgres).</p>
+
+      <h3 style="font-size:24px;margin:20px 0 8px">Flikarna</h3>
+      <table class="stack" style="margin:0 0 12px">
+        <tr><th>Flik</th><th>Innehåll</th></tr>
+        <tr><td>Ställning</td><td>Nyckeltal, ställningstabell, kurvdiagram över ackumulerade poäng per runda och stapeldiagram över P/H (tre decimaler).</td></tr>
+        <tr><td>Rundor</td><td>Speltillfällen med bana (scrollbar lista med Skånes banor), hål, slinga, väder, frukostansvarig, kommentar och resultat med automatisk poäng.</td></tr>
+        <tr><td>Birdies &amp; HIO</td><td>Separat registrering med antal (förval 1), placering i birdie-ligan och logg.</td></tr>
+        <tr><td>Spelare</td><td>Namn, golf-id, hcp, färg i diagrammen och status, med filter Alla/Aktiv/Vilande.</td></tr>
+        <tr><td>Handicap</td><td>Hcp start, mitt och slut med förändring.</td></tr>
+        <tr><td>Final</td><td>Finalrunda, nearest pin, longest drive och finalens extrapoäng.</td></tr>
+        <tr><td>All-time Records</td><td>Titlar per spelare, year by year från 2003-04 och staplat diagram med skala.</td></tr>
+        <tr><td>Administration</td><td>Säkerhetskopia till Excel, parametrar (aktiv säsong) och behörigheter. Syns bara för administratören.</td></tr>
+      </table>
+
+      <h3 style="font-size:24px;margin:20px 0 8px">Datan</h3>
+      <p>Excelns kalkylblad är ersatt av <b>tabeller</b> i databasen:</p>
+      <table class="stack" style="margin:0 0 12px">
+        <tr><th>Samling</th><th>Innehåll</th></tr>
+        <tr><td><code>players</code></td><td>namn, golf-id, hcp start/mitt/slut, färg, aktiv/vilande</td></tr>
+        <tr><td><code>rounds</code></td><td>datum, bana, hål, slinga, temperatur, vind, väder, greener, frukostansvarig, kommentar</td></tr>
+        <tr><td><code>scores</code></td><td>runda, spelare, resultat, hål</td></tr>
+        <tr><td><code>events</code></td><td>runda, spelare, typ (birdie, eagle, HIO, albatross, bonus), antal, hål, bonuspoäng, notering</td></tr>
+        <tr><td><code>finals</code></td><td>finaldagen per säsong: finalrunda och vinnare av nearest pin och longest drive</td></tr>
+        <tr><td><code>settings</code></td><td>parametrar, t.ex. aktiv säsong (bara administratören skriver)</td></tr>
+        <tr><td><code>members</code></td><td>ett konto per person: e-post, kopplad spelare och roll</td></tr>
+        <tr><td><code>history.json</code></td><td>säsongerna 2015-16 till 2025-26 från Excel, skrivskyddade och märkta "Från Excel"</td></tr>
+      </table>
+
+      <h3 style="font-size:24px;margin:20px 0 8px">Poängen</h3>
+      <p><b>Poängen räknas ut, de sparas inte.</b> Med n spelare får platserna 1, 2 … n−1 poäng och vinnaren n+1; lika resultat delar på poängen (därför 2,5 och 4,5). Birdie ger 1, eagle 5, HIO 25 och albatross 50 poäng gånger antalet. På finalen tillkommer nearest pin 5, longest drive 10 och extra birdie +10, eagle +20, HIO +40, albatross +60. Ändrar någon ett resultat räknas allt om direkt hos alla.</p>
+      <p>För de importerade säsongerna används rundpoängen som stod i Excel, eftersom reglerna har skiftat genom åren. En rad "Justering enligt Excel" ser till att slutsumman blir exakt som i Excel, t.ex. när de sämsta rundorna räknades bort. 2014-15 och äldre är markerade med * i säsongsväljaren – där finns bara vinnarna.</p>
+
+      <h3 style="font-size:24px;margin:20px 0 8px">Säsonger</h3>
+      <p>Administratören anger <b>aktiv säsong</b> under Parametrar. Alla som öppnar appen ser den först; den som väljer ett äldre år i listan uppe till höger gör det bara för sin egen vy.</p>
+
+      <h3 style="font-size:24px;margin:20px 0 8px">Behörigheter</h3>
+      <p>Var och en loggar in med e-post och lösenord. Ett nytt konto har rollen <b>Väntar</b> och ser ingenting förrän administratören har godkänt det. <b>Administratör</b> kan göra allt, även ge roller och ändra parametrar. <b>Sekreterare</b> kan registrera, ändra och ta bort spelare, rundor, birdies och finalval. <b>Läsare</b> ser allt men får inga knappar för att ändra. Reglerna ligger i själva databasen (Row Level Security), så de gäller även om någon försöker gå runt sidan.</p>
+
+      <h3 style="font-size:24px;margin:20px 0 8px">Lagring och säkerhetskopia</h3>
+      <p>Sidan lyssnar på ändringar i databasen (Supabase Realtime), så när någon sparar syns det på allas skärmar utan omladdning. Under Administration kan all data laddas ner som en Excelfil med en flik per del – gör det regelbundet och spara filen på ett säkert ställe. Ett schemalagt jobb på GitHub väcker databasen varje vecka så att gratisprojektet inte pausas under uppehåll.</p>
+
+      <p><b>Vill du bygga vidare?</b> Be Claude till exempel om statistik per bana eller att föra in säsongen 2026-27 i All-time Records när den är slut.</p>
+    </div>
+  </section>
+</main>
+
+<style>
+.modal{position:fixed;inset:0;background:rgba(10,20,15,.55);display:none;align-items:flex-start;justify-content:center;padding:4vh 12px;overflow-y:auto;z-index:10}
+.modal.on{display:flex}
+.box{background:var(--card);border-radius:18px;width:min(760px,100%);padding:clamp(16px,3vw,28px);box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.box h3{font-size:30px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px}
+.grid .wide{grid-column:1/-1}
+fieldset{border:1px solid var(--line);border-radius:12px;padding:12px;margin:0 0 14px}
+legend{font-weight:600;padding:0 6px}
+.acts{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;margin-top:8px}
+.acts div{display:flex;gap:10px;flex-wrap:wrap}
+.sc td{padding:6px}.sc input{min-height:40px}.sc input[type=checkbox]{width:22px;min-height:22px}
+.danger{color:var(--red)}
+</style>
+<div class="modal" id="modal" role="dialog" aria-modal="true"><div class="box" id="box"></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+<script>
+{
+const PTS={birdie:1,eagle:5,albatross:50,hio:25};
+const TYPES={birdie:'Birdie',eagle:'Eagle',albatross:'Albatross',hio:'Hole-in-one',bonus:'Bonus'};
+const WEATHER=['','Sol','Halvklart','Mulet','Duggregn','Regn','Dimma','Frost','Snö'];
+const GREENS=['','Sommargreener','Vintergreener'];
+const LOOPS=['1-18','10-27','19-1','1-9','10-18','19-27'];
+const HOME=['Ljunghusen','Falsterbo','Flommen'];
+const COURSES=['Abbekås','Allerum','Araslöv','Barsebäck','Bedinge','Bjäre','Bokskogen','Bosjökloster','Båstad','Degeberga-Widtsköfle','Elisefarm','Eslöv','Hallandsåsen','Helsingborg','Hässleholm (Skyrup)','Höganäs','Hörby','Klippan','Kristianstad (Åhus)','Kävlinge','Landskrona','Ljungbyhed Park','Lunds Akademiska','Lydinge','Malmö Burlöv','Mjöhult','Mölle','Osby','Perstorp','PGA Sweden National','Romeleåsen','Rya','Sjöbo','Skepparslöv','Skurup','S:t Arild','Söderslätt','Söderåsen','Tegelberga','Tomelilla','Torekov','Trelleborg','Vasatorp','Vellinge','Wittsjö','Ystad','Ängelholm','Örestad','Österlen'].sort((a,b)=>a.localeCompare(b,'sv'));
+const S={players:[],rounds:[],scores:[],events:[],members:[],config:[],settings:[]};
+let seasonPicked=false,pFilter='alla';
+const RAW={rounds:[],scores:[],events:[]},HS={rounds:[],scores:[],events:[]};
+function merge(){for(const k of ['rounds','scores','events'])S[k]=[...RAW[k],...HS[k]]}
+function loadHist(docs){const r=[],s=[],e=[];docs.forEach(d=>{(d.rounds||[]).forEach(x=>r.push({...x,course:x.course||'',ro:true}));
+  (d.scores||[]).forEach(x=>s.push({id:'hs-'+x.r+'-'+x.p,round:x.r,player:x.p,result:x.res,holes:x.h,pts:x.pts,ro:true}));
+  (d.events||[]).forEach((x,i)=>e.push({id:'he-'+d.id+'-'+i,round:x.r,player:x.p,type:x.t,count:x.c??1,points:x.pts||0,hole:'',note:x.n||'Importerad från Excel',ro:true}))});
+  HS.rounds=r;HS.scores=s;HS.events=e;merge()}
+const AW=[{k:'np4',l:'Nearest pin hål 4',p:5},{k:'np9',l:'Nearest pin hål 9',p:5},{k:'np11',l:'Nearest pin hål 11',p:5},{k:'np16',l:'Nearest pin hål 16',p:5},{k:'ld18',l:'Longest drive hål 18',p:10}];
+const FX={birdie:10,eagle:20,albatross:60,hio:40};
+const INI={NL:'Nils',PE:'Peter E',LH:'Lars',TW:'Tomas',CR:'Claes',JW:'Jonas',JH:'Jan',UO:'Urban'};
+const HIST=[[2004,'JW','',''],[2005,'PE','',''],[2006,'TW','',''],[2007,'JW','',''],[2008,'TW','',''],[2009,'CR','CR',''],[2010,'PE','JW',''],[2011,'JW','CR',''],[2012,'LH','PE',''],[2013,'PE','NL','LH'],[2014,'TW','TW','LH'],[2015,'NL','NL','NL'],[2016,'NL','','NL'],[2017,'NL','NL','PE'],[2018,'NL','NL','LH'],[2019,'NL','NL','PE'],[2020,'JH','NL','PE'],[2021,'LH','LH','UO'],[2022,'PE','NL','NL'],[2023,'CR','NL','PE'],[2024,'PE,LH','LH','PE'],[2025,'PE','LH,NL','PE'],[2026,'NL','JH,NL','TW']];
+let sb=null,db=null,season=null,live=false,canWrite=null,isAdmin=false,meId=null,myRole='';
+const ROLEN={admin:'Administratör',sekreterare:'Sekreterare',lasare:'Läsare',vantar:'Väntar på godkännande'};
+function applyRole(){isAdmin=myRole==='admin';canWrite=myRole==='admin'||myRole==='sekreterare';
+  const el=document.querySelector('#role');el.hidden=!myRole;el.textContent=ROLEN[myRole]||'';
+  document.body.classList.toggle('ro',!canWrite);document.querySelector('#navAcc').hidden=!isAdmin}
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const n=v=>{const x=parseFloat(String(v??'').replace(',','.'));return isFinite(x)?x:0};
+const fmt=v=>(Math.round(v*10)/10).toLocaleString('sv-SE');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const seasonOf=d=>{const y=+d.slice(0,4),m=+d.slice(5,7);const a=m>=7?y:y-1;return a+'-'+String((a+1)%100).padStart(2,'0')};
+const dlabel=d=>{const [y,m,dd]=d.split('-').map(Number);return new Date(y,m-1,dd).toLocaleDateString('sv-SE',{day:'numeric',month:'short'})};
+const PAL=['#1f77b4','#e4572e','#2a9d8f','#f2a900','#8e44ad','#d1495b','#3d5a80','#6a994e','#ff7f0e','#7f7f7f'];
+const DEFC={'p-peter-e':'#1f77b4','p-tomas':'#e4572e','p-claes':'#2a9d8f','p-jonas':'#f2a900','p-lars':'#8e44ad','p-nils':'#d1495b','p-urban':'#3d5a80','p-jan':'#6a994e','p-peter-t':'#ff7f0e','p-el-desdentado':'#7f7f7f'};
+const pcol=id=>{const p=S.players.find(x=>x.id===id);if(p&&p.color)return p.color;if(DEFC[id])return DEFC[id];let s=0;for(const c of id)s=(s*31+c.charCodeAt(0))>>>0;return PAL[s%PAL.length]};
+const pname=id=>S.players.find(p=>p.id===id)?.name||'(borttagen)';
+const slug=s=>s.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'x';
+
+function roundPoints(rid){
+  const sc=S.scores.filter(s=>s.round===rid&&n(s.result)>0).sort((a,b)=>n(a.result)-n(b.result));
+  const k=sc.length,out={};if(!k)return out;
+  if(sc.every(s=>s.pts!=null)){sc.forEach(s=>out[s.player]=(out[s.player]||0)+n(s.pts));return out}
+  const slot=i=>i===k-1?k+1:i+1;
+  for(let i=0;i<k;){let j=i;while(j+1<k&&n(sc[j+1].result)===n(sc[i].result))j++;
+    let sum=0;for(let q=i;q<=j;q++)sum+=slot(q);for(let q=i;q<=j;q++)out[sc[q].player]=sum/(j-i+1);i=j+1}
+  return out;
+}
+const sRounds=()=>S.rounds.filter(r=>seasonOf(r.date)===season).sort((a,b)=>a.date.localeCompare(b.date));
+const cnt=e=>e.count==null||e.count===''?1:n(e.count);
+function evPts(e){return e.type==='bonus'?n(e.points):(PTS[e.type]||0)*cnt(e)}
+
+function table(){
+  const rs=sRounds(),ids=new Set(rs.map(r=>r.id));
+  const rows=S.players.map(p=>({p,rp:0,res:0,holes:0,played:0,b:0,e:0,h:0,ex:0,fin:0}));
+  const by=Object.fromEntries(rows.map(r=>[r.p.id,r]));
+  rs.forEach(r=>{const pts=roundPoints(r.id);Object.entries(pts).forEach(([id,v])=>{if(by[id])by[id].rp+=v})});
+  S.scores.filter(s=>ids.has(s.round)&&n(s.result)>0).forEach(s=>{const r=by[s.player];if(r){r.res+=n(s.result);r.holes+=n(s.holes);r.played++}});
+  S.events.filter(e=>ids.has(e.round)).forEach(e=>{const r=by[e.player];if(!r)return;r.ex+=evPts(e);if(e.type==='birdie')r.b+=cnt(e);if(e.type==='eagle')r.e+=cnt(e);if(e.type==='hio'||e.type==='albatross')r.h+=cnt(e)});
+  const fin=S.config.find(c=>c.id==='final-'+season);
+  if(fin&&ids.has(fin.round)){AW.forEach(a=>{const pid=fin.awards?.[a.k];if(by[pid])by[pid].fin+=a.p});
+    S.events.filter(e=>e.round===fin.round&&FX[e.type]).forEach(e=>{if(by[e.player])by[e.player].fin+=FX[e.type]*cnt(e)})}
+  rows.forEach(r=>r.tot=r.rp+r.ex+r.fin);
+  return rows.filter(r=>r.p.active!==false||r.played).sort((a,b)=>b.tot-a.tot||b.rp-a.rp);
+}
+
+function render(){
+  const active=S.settings.find(s=>s.id==='params')?.activeSeason||'';
+  const base=[...S.rounds.map(r=>seasonOf(r.date)),seasonOf(today()),...(active?[active]:[])];
+  const topY=Math.max(...base.map(s=>+s.slice(0,4)));
+  for(let y=2006;y<=topY;y++)base.push(y+'-'+String((y+1)%100).padStart(2,'0'));
+  const seasons=[...new Set(base)].sort().reverse();
+  if(!seasonPicked&&active)season=active;
+  if(!season||!seasons.includes(season))season=seasons[0];
+  const pin=$('#pSeason');if(pin&&document.activeElement!==pin)pin.value=active||seasonOf(today());
+  $('#season').innerHTML=seasons.map(s=>`<option value="${esc(s)}" ${s===season?'selected':''}>${esc(s)}${s<'2015-16'?'*':''}${s===active?' (aktiv)':''}</option>`).join('');
+  $('#snote').hidden=!(season<'2015-16');
+  const t=table(),rs=sRounds(),ids=new Set(rs.map(r=>r.id));
+  const ev=S.events.filter(e=>ids.has(e.round));
+  const sumT=f=>ev.filter(f).reduce((a,e)=>a+cnt(e),0);
+  const lead=t[0],gap=t[1]?lead.tot-t[1].tot:0;
+  $('#kpis').innerHTML=[
+    [lead&&lead.tot?esc(lead.p.name):'–',lead&&lead.tot?`leder med ${fmt(gap)} p`:'Ingen ledare än'],
+    [rs.length,'rundor spelade'],
+    [sumT(e=>e.type==='birdie')+' / '+sumT(e=>e.type==='eagle'),'birdies / eagles'],
+    [sumT(e=>e.type==='hio'||e.type==='albatross'),'hole-in-one & albatross']
+  ].map(([b,s])=>`<div class="kpi"><b>${b}</b><span>${s}</span></div>`).join('');
+  $('#standings').innerHTML=`<tr><th>#</th><th>Spelare</th><th class="num">Rundor</th><th class="num">Rundpoäng</th><th class="num">Birdie/Eagle/HIO</th><th class="num">Extra</th><th class="num">P/H</th><th class="num">Total</th></tr>`+
+    (!rs.length?`<tr><td colspan="8" class="empty">Inga rundor är registrerade i appen för säsongen ${esc(season)}. Mästare och titlar för äldre säsonger finns under All-time Records.</td></tr>`:t.length?t.map((r,i)=>`<tr class="${i===0&&r.tot?'lead':''}"><td>${i+1}</td><td>${esc(r.p.name)}</td><td class="num">${r.played}</td><td class="num">${fmt(r.rp)}</td><td class="num">${r.b} / ${r.e} / ${r.h}</td><td class="num">${fmt(r.ex+r.fin)}</td><td class="num">${r.holes?(r.res/r.holes).toLocaleString('sv-SE',{minimumFractionDigits:3,maximumFractionDigits:3}):'–'}</td><td class="num big">${fmt(r.tot)}</td></tr>`).join(''):`<tr><td colspan="8" class="empty">Lägg till spelare under fliken Spelare för att komma igång.</td></tr>`);
+
+  const hy=HIST.find(x=>x[0]===+season.slice(0,4)+1);
+  if(!rs.length&&hy){const who=s=>s?s.split(',').map(x=>esc(INI[x.trim()]||x.trim())).join(', '):'–';
+    $('#kpis').innerHTML=[[who(hy[1]),'Champion '+esc(season)],[who(hy[2]),'Birdie & HIO'],[who(hy[3]),'P/H']].map(([b,s])=>`<div class="kpi"><b>${b}</b><span>${s}</span></div>`).join('');
+    $('#standings').innerHTML=`<tr><td class="empty">* Siffror finns ej i appen för säsongen ${esc(season)}. Vinnarna visas ovan och i fliken All-time Records; detaljerade resultat finns bara i Excelfilen.</td></tr>`;}
+  $('#rounds').innerHTML=rs.length?rs.slice().reverse().map(r=>{
+    const pts=roundPoints(r.id);
+    const sc=S.scores.filter(s=>s.round===r.id&&n(s.result)>0).sort((a,b)=>(pts[b.player]||0)-(pts[a.player]||0));
+    const w=[r.weather,r.temp!==''&&r.temp!=null?esc(r.temp)+' °C':'',r.wind!==''&&r.wind!=null?esc(r.wind)+' m/s':'',r.greens].filter(Boolean).map(x=>esc(x)).join(' · ');
+    const evs=S.events.filter(e=>e.round===r.id);
+    return `<div class="round"><div class="d">${esc(dlabel(r.date))}<small>${esc(r.course||'')}${r.holes?' · '+esc(r.holes)+' hål':''}${r.loop?' · slinga '+esc(r.loop):''}</small></div>
+      <div><div>${sc.map(s=>`<span class="tag">${esc(pname(s.player))} ${esc(s.result)} → <b>${fmt(pts[s.player]||0)}</b></span>`).join('')||'<span class="empty">Inga resultat</span>'}</div>
+      ${evs.length?`<div>${evs.map(e=>`<span class="tag ${e.type==='hio'||e.type==='albatross'?'hio':''}">${e.type!=='bonus'&&cnt(e)>1?cnt(e)+'× ':''}${esc(TYPES[e.type])} ${esc(pname(e.player))}${e.hole?' hål '+esc(e.hole):''}</span>`).join('')}</div>`:''}
+      <p>${w?w+'. ':''}${esc(r.note||'')}${r.breakfast?` Frukost: ${esc(pname(r.breakfast))}.`:''}</p></div>
+      ${r.ro?'<span class="tag">Från Excel</span>':`<button data-edit-round="${esc(r.id)}">Redigera</button>`}</div>`}).join(''):`<p class="empty">Inga rundor den här säsongen än.</p>`;
+
+  const lgR=i=>{let k=i;while(k>0&&lg[k-1].ex===lg[i].ex)k--;return k+1};
+  const lg=t.map(r=>({...r,bp:r.b*1+r.e*5})).sort((a,b)=>b.ex-a.ex);
+  $('#league').innerHTML=`<tr><th class="num">#</th><th>Spelare</th><th class="num">Birdies</th><th class="num">Eagles</th><th class="num">HIO/Albatross</th><th class="num">Poäng</th></tr>`+lg.map((r,i)=>`<tr><td class="num">${lgR(i)}</td><td>${esc(r.p.name)}</td><td class="num">${r.b}</td><td class="num">${r.e}</td><td class="num">${r.h}</td><td class="num big">${fmt(r.ex)}</td></tr>`).join('');
+  const evSorted=ev.slice().sort((a,b)=>{const ra=S.rounds.find(r=>r.id===a.round)?.date||'',rb=S.rounds.find(r=>r.id===b.round)?.date||'';return rb.localeCompare(ra)});
+  $('#events').innerHTML=`<tr><th>Datum</th><th>Spelare</th><th>Typ</th><th class="num">Antal</th><th class="num">Hål</th><th class="num">Poäng</th><th>Notering</th><th></th></tr>`+(evSorted.length?evSorted.map(e=>`<tr><td>${esc(dlabel(S.rounds.find(r=>r.id===e.round)?.date||''))}</td><td>${esc(pname(e.player))}</td><td><span class="tag ${e.type==='hio'||e.type==='albatross'?'hio':''}">${esc(TYPES[e.type])}</span></td><td class="num">${e.type==='bonus'?'':cnt(e)}</td><td class="num">${esc(e.hole||'')}</td><td class="num">${fmt(evPts(e))}</td><td>${esc(e.note||'')}</td><td>${e.ro?'':`<button data-del-event="${esc(e.id)}">Ta bort</button>`}</td></tr>`).join(''):`<tr><td colspan="8" class="empty">Inget registrerat än.</td></tr>`);
+
+  renderAccess();
+  drawCurve();
+  if(!$('#titles').dataset.done){$('#titles').dataset.done=1;
+    const sp=s=>s?s.split(',').map(x=>x.trim()).filter(Boolean):[];
+    const who=s=>sp(s).map(x=>esc(INI[x]||x)).join(', ')||'–';
+    const tt={};const add=(k,f,y)=>{const o=tt[k]||(tt[k]={c:0,b:0,p:0,last:0});o[f]++;o.last=Math.max(o.last,y)};
+    HIST.forEach(([y,c,b,ph])=>{sp(c).forEach(k=>add(k,'c',y));sp(b).forEach(k=>add(k,'b',y));sp(ph).forEach(k=>add(k,'p',y))});
+    const tl=Object.entries(tt).map(([k,o])=>({k,...o,t:o.c+o.b+o.p})).sort((a,b)=>b.t-a.t||b.c-a.c||b.last-a.last);
+    $('#titles').innerHTML=`<tr><th class="num">#</th><th>Spelare</th><th class="num">Mästerskap</th><th class="num">Birdie &amp; HIO</th><th class="num">P/H</th><th class="num">Totalt</th><th class="num">Senaste titel</th></tr>`+tl.map((r,i)=>{let k=i;while(k>0&&tl[k-1].t===r.t)k--;
+      return `<tr class="${k===0?'lead':''}"><td class="num">${k+1}</td><td>${esc(INI[r.k]||r.k)}</td><td class="num">${r.c}</td><td class="num">${r.b}</td><td class="num">${r.p}</td><td class="num big">${r.t}</td><td class="num">${(r.last-1)+'-'+String(r.last%100).padStart(2,'0')}</td></tr>`}).join('')+
+      `<tr><td></td><td><b>Totalt</b></td><td class="num">${tl.reduce((a,r)=>a+r.c,0)}</td><td class="num">${tl.reduce((a,r)=>a+r.b,0)}</td><td class="num">${tl.reduce((a,r)=>a+r.p,0)}</td><td class="num big">${tl.reduce((a,r)=>a+r.t,0)}</td><td></td></tr>`;
+    const amax=Math.max(2,Math.ceil((tl.length?tl[0].t:2)/2)*2),ticks=[];for(let v=0;v<=amax;v+=2)ticks.push(v);
+    const N=tl.length;
+    $('#tbars').innerHTML=`<div class="tchart"><div class="grid-ov" style="grid-row:1 / span ${N}">${ticks.map(v=>`<b style="left:${v/amax*100}%"></b>`).join('')}</div>`+
+      tl.map((r,i)=>`<span style="grid-area:${i+1}/1">${esc(INI[r.k]||r.k)}</span><div class="tr" style="grid-area:${i+1}/2" role="img" aria-label="${r.c} championships, ${r.b} birdie och HIO, ${r.p} P/H"><div style="display:flex;width:${r.t/amax*100}%">${[['c','--c1'],['b','--c2'],['p','--c3']].map(([f,v])=>r[f]?`<i title="${r[f]}" style="flex:${r[f]};background:var(${v})"></i>`:'').join('')}</div></div><span class="num big" style="grid-area:${i+1}/3">${r.t}</span>`).join('')+
+      `<div class="axis" style="grid-area:${N+1}/2">${ticks.map(v=>`<em style="left:${v/amax*100}%">${v}</em>`).join('')}</div></div>`;
+    $('#yby').innerHTML=`<tr><th>År</th><th>Champion</th><th>Birdie &amp; HIO</th><th>P/H</th></tr>`+HIST.slice().reverse().map(([y,c,b,ph])=>`<tr><td class="num" style="text-align:left">${(y-1)+'-'+String(y%100).padStart(2,'0')}</td><td><b>${who(c)}</b></td><td>${who(b)}</td><td>${who(ph)}</td></tr>`).join('');}
+  const ph3=v=>v.toLocaleString('sv-SE',{minimumFractionDigits:3,maximumFractionDigits:3});
+  const phs=t.filter(r=>r.holes).map(r=>({n:r.p.name,v:r.res/r.holes})).sort((a,b)=>b.v-a.v);
+  const mx=phs.length?phs[0].v:1;
+  $('#phchart').innerHTML=`<h3 style="font-size:24px;margin-bottom:10px">P/H per spelare</h3>`+(phs.length?phs.map((x,i)=>`<div class="bar"><span>${esc(x.n)}</span><i class="${i===0?'top':''}" style="width:${Math.max(4,x.v/mx*100)}%"></i><span class="num">${ph3(x.v)}</span></div>`).join(''):'<p class="empty">Inga spelade hål än.</p>');
+  const hv=v=>{const x=String(v??'').trim();return x===''?null:n(x)};
+  $('#hcp').innerHTML=`<tr><th>Spelare</th><th class="num">Start</th><th class="num">Mitt</th><th class="num">Slut</th><th class="num">Förändring</th><th></th></tr>`+S.players.filter(p=>p.active!==false).sort((a,b)=>a.name.localeCompare(b.name,'sv')).map(p=>{
+    const s=hv(p.hcpStart),m=hv(p.hcpMid),e=hv(p.hcpEnd),last=e??m;const d=s!=null&&last!=null?last-s:null;
+    return `<tr><td>${esc(p.name)}</td><td class="num">${s==null?'–':fmt(s)}</td><td class="num">${m==null?'–':fmt(m)}</td><td class="num">${e==null?'–':fmt(e)}</td><td class="num ${d==null?'':d<0?'down':d>0?'up':''}">${d==null?'–':(d>0?'+':'')+fmt(d)}</td><td><button data-edit-player="${esc(p.id)}">Ändra</button></td></tr>`}).join('');
+  const fin=S.config.find(c=>c.id==='final-'+season)||{};
+  const act=S.players.filter(p=>p.active!==false).sort((a,b)=>a.name.localeCompare(b.name,'sv'));
+  const finT=t.filter(r=>r.fin).sort((a,b)=>b.fin-a.fin);
+  $('#finalbox').innerHTML=`<div style="max-width:420px;margin-bottom:16px"><label>Finalrunda<select id="finRound" data-w><option value="">– Välj runda –</option>${rs.filter(r=>!r.ro).slice().reverse().map(r=>`<option value="${esc(r.id)}" ${r.id===fin.round?'selected':''}>${esc(dlabel(r.date))} ${esc(r.course||'')}</option>`).join('')}</select></label></div>
+    ${fin.round?`${AW.map(a=>`<div class="aw"><span>${a.l}</span><span class="num">${a.p} p</span><select data-aw="${a.k}" data-w aria-label="${a.l}"><option value="">–</option>${act.map(p=>`<option value="${esc(p.id)}" ${fin.awards?.[a.k]===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></div>`).join('')}
+    <p style="font-size:14px;color:var(--mute)">Extrapoäng på finalen räknas automatiskt från birdie-registreringen för finalrundan: birdie +10 · eagle +20 · albatross +60 · HIO +40 per styck, utöver de vanliga poängen.</p>
+    <h3 style="font-size:24px;margin:18px 0 8px">Finalpoäng</h3>${finT.length?`<table class="stack"><tr><th>Spelare</th><th class="num">Poäng</th></tr>${finT.map(r=>`<tr><td>${esc(r.p.name)}</td><td class="num big">${fmt(r.fin)}</td></tr>`).join('')}</table>`:'<p class="empty">Inga finalpoäng än.</p>'}`
+    :'<p class="empty">Välj vilken runda som är säsongens final för att registrera nearest pin och longest drive.</p>'}`;
+  document.querySelectorAll('[data-w]').forEach(el=>el.disabled=!canWrite);
+  $('#players').innerHTML=`<tr><th>Färg</th><th>Namn</th><th>Golf-id</th><th class="num">Hcp start</th><th class="num">Hcp mitt</th><th class="num">Hcp slut</th><th>Status</th><th></th></tr>`+(S.players.filter(p=>pFilter==='alla'||(pFilter==='aktiv')===(p.active!==false)).length?S.players.filter(p=>pFilter==='alla'||(pFilter==='aktiv')===(p.active!==false)).slice().sort((a,b)=>a.name.localeCompare(b.name,'sv')).map(p=>`<tr><td><span class="sw" style="background:${esc(pcol(p.id))}"></span></td><td>${esc(p.name)}</td><td>${esc(p.golfid||'')}</td><td class="num">${esc(p.hcpStart??'')}</td><td class="num">${esc(p.hcpMid??'')}</td><td class="num">${esc(p.hcpEnd??'')}</td><td>${p.active===false?'Vilande':'Aktiv'}</td><td><button data-edit-player="${esc(p.id)}">Ändra</button></td></tr>`).join(''):`<tr><td colspan="8" class="empty">Inga spelare med vald status.</td></tr>`);
+}
+
+async function renderAccess(){const box=$('#access');if(!box)return;$('#paramsCard').hidden=!isAdmin;$('#exportCard').hidden=!isAdmin;
+  if(!isAdmin){box.innerHTML='<p class="empty">Bara administratören kan se och ändra behörigheter.</p>';return}
+  const ms=S.members.slice().sort((a,b)=>(a.role==='vantar'?0:1)-(b.role==='vantar'?0:1)||String(a.email).localeCompare(String(b.email)));
+  const pl=S.players.filter(p=>p.active!==false).sort((a,b)=>a.name.localeCompare(b.name,'sv'));
+  const wait=ms.filter(m=>m.role==='vantar').length;
+  const no=pl.filter(p=>!ms.some(m=>m.player_id===p.id));
+  box.innerHTML=(wait?`<p class="danger" style="margin:0 0 10px;font-weight:600">${wait} ${wait===1?'konto väntar':'konton väntar'} på godkännande – välj en roll.</p>`:'')+
+    `<div class="scroll"><table class="stack"><tr><th>Konto (e-post)</th><th>Spelare</th><th>Roll</th><th>Skapat</th></tr>${ms.length?ms.map(m=>`<tr><td>${esc(m.email||'')}${m.user_id===meId?' (du)':''}</td>
+      <td><select data-mplayer="${esc(m.user_id)}" aria-label="Spelare"><option value="">–</option>${pl.map(p=>`<option value="${esc(p.id)}" ${p.id===m.player_id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></td>
+      <td><select data-mrole="${esc(m.user_id)}" aria-label="Roll" ${m.user_id===meId?'disabled':''}>${['vantar','lasare','sekreterare','admin'].map(r=>`<option value="${r}" ${r===m.role?'selected':''}>${r==='vantar'?'Väntar':ROLEN[r]}</option>`).join('')}</select></td>
+      <td>${esc(m.created_at?new Date(m.created_at).toLocaleDateString('sv-SE'):'')}</td></tr>`).join(''):'<tr><td colspan="4" class="empty">Inga konton än.</td></tr>'}</table></div>`+
+    (no.length?`<p style="font-size:14px;color:var(--mute);margin:14px 0 0">Spelare utan konto: ${no.map(p=>esc(p.name)).join(', ')}.</p>`:'')}
+function loadXLSX(){return window.XLSX?Promise.resolve(window.XLSX):new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=()=>ok(window.XLSX);s.onerror=()=>no(new Error('Kunde inte ladda Excel-biblioteket'));document.head.appendChild(s)})}
+$('#exportBtn').addEventListener('click',async()=>{const msg=$('#exMsg'),btn=$('#exportBtn');btn.disabled=true;msg.className='';msg.textContent='Skapar Excelfilen…';
+  try{
+    const X=await loadXLSX();const wb=X.utils.book_new();const add=(name,rows)=>X.utils.book_append_sheet(wb,X.utils.json_to_sheet(rows.length?rows:[{Info:'Ingen data'}]),name);
+    const rById=Object.fromEntries(S.rounds.map(r=>[r.id,r]));const src=x=>x.ro?'Excel':'App';
+    const seasons=[...new Set(S.rounds.map(r=>seasonOf(r.date)))].sort().reverse();
+    const keep=season,st=[];seasons.forEach(se=>{season=se;table().forEach((r,i)=>st.push({'Säsong':se,'Placering':i+1,'Spelare':r.p.name,'Rundor':r.played,'Rundpoäng':+r.rp.toFixed(2),'Birdies':r.b,'Eagles':r.e,'HIO/Albatross':r.h,'Extra':+(r.ex+r.fin).toFixed(2),'P/H':r.holes?+(r.res/r.holes).toFixed(3):'','Total':+r.tot.toFixed(2)}))});season=keep;
+    add('Ställning',st);
+    add('Rundor',S.rounds.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(r=>({'Säsong':seasonOf(r.date),'Datum':r.date,'Bana':r.course||'','Hål':r.holes||'','Slinga':r.loop||'','Väder':r.weather||'','Temp °C':r.temp||'','Vind m/s':r.wind||'','Greener':r.greens||'','Frukost':r.breakfast?pname(r.breakfast):'','Kommentar':r.note||'','Källa':src(r)})));
+    const ptsCache={};const rp=id=>ptsCache[id]||(ptsCache[id]=roundPoints(id));
+    add('Resultat',S.scores.filter(s=>rById[s.round]).sort((a,b)=>rById[b.round].date.localeCompare(rById[a.round].date)).map(s=>({'Säsong':seasonOf(rById[s.round].date),'Datum':rById[s.round].date,'Spelare':pname(s.player),'Resultat':n(s.result),'Hål':n(s.holes),'Rundpoäng':+(rp(s.round)[s.player]||0).toFixed(2),'Källa':src(s)})));
+    add('Birdies & HIO',S.events.filter(e=>rById[e.round]).sort((a,b)=>rById[b.round].date.localeCompare(rById[a.round].date)).map(e=>({'Säsong':seasonOf(rById[e.round].date),'Datum':rById[e.round].date,'Spelare':pname(e.player),'Typ':TYPES[e.type]||e.type,'Antal':e.type==='bonus'?'':cnt(e),'Hål':e.hole||'','Poäng':+evPts(e).toFixed(2),'Notering':e.note||'','Källa':src(e)})));
+    add('Spelare',S.players.slice().sort((a,b)=>a.name.localeCompare(b.name,'sv')).map(p=>({'Namn':p.name,'Golf-id':p.golfid||'','Hcp start':p.hcpStart||'','Hcp mitt':p.hcpMid||'','Hcp slut':p.hcpEnd||'','Färg':pcol(p.id),'Status':p.active===false?'Vilande':'Aktiv'})));
+    add('Final',S.config.filter(c=>String(c.id).startsWith('final-')).map(c=>{const o={'Säsong':c.id.slice(6),'Finalrunda':rById[c.round]?.date||''};AW.forEach(a=>o[a.l]=c.awards?.[a.k]?pname(c.awards[a.k]):'');return o}));
+    add('Historik',HIST.slice().reverse().map(([y,c,b,ph])=>{const who=s=>s?s.split(',').map(x=>INI[x.trim()]||x.trim()).join(', '):'';return {'Säsong':(y-1)+'-'+String(y%100).padStart(2,'0'),'Champion':who(c),'Birdie & HIO':who(b),'P/H':who(ph)}}));
+    add('Inställningar',[{'Aktiv säsong':S.settings.find(s=>s.id==='params')?.activeSeason||'','Exporterad':new Date().toLocaleString('sv-SE')}]);
+    const buf=X.write(wb,{bookType:'xlsx',type:'array'});
+    const url=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));const a=document.createElement('a');a.href=url;a.download='POST-backup '+today()+'.xlsx';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);
+    msg.textContent='Klart – filen laddas ner.'}
+  catch(err){msg.className='danger';msg.textContent='Något gick fel: '+(err?.message||err)}
+  btn.disabled=false});
+$('#pf2').addEventListener('submit',async e=>{e.preventDefault();const msg=$('#pMsg');
+  if(!isAdmin||!db){msg.textContent='Bara administratören kan ändra parametrar.';return}
+  const v=$('#pSeason').value.trim(),m=v.match(/^(\d{4})-(\d{2})$/);
+  if(!m||(+m[1]+1)%100!==+m[2]){msg.textContent='Ange säsongen som t.ex. 2026-27 (andra året ska vara året efter).';msg.className='danger';return}
+  try{await save('settings','params',{id:'params',activeSeason:v});seasonPicked=false;msg.className='';msg.textContent='Sparat. Aktiv säsong är nu '+v+'.';render()}catch(err){msg.className='danger';msg.textContent='Kunde inte spara: '+(err?.message||err)}});
+document.addEventListener('change',async e=>{const el=e.target;if(el.id!=='finRound'&&!el.dataset.aw)return;if(!guard())return;
+  const id='final-'+season,cur=S.config.find(c=>c.id===id)||{id,round:'',awards:{}};const next={id,round:cur.round||'',awards:{...(cur.awards||{})}};
+  if(el.id==='finRound'){next.round=el.value;if(el.value!==cur.round)next.awards={}}else next.awards[el.dataset.aw]=el.value;
+  try{await save('config',id,next)}catch(err){note('Kunde inte spara: '+(err?.message||err))}});
+document.addEventListener('change',async e=>{const s=e.target.closest('[data-mrole],[data-mplayer]');if(!s||!isAdmin||!sb)return;
+  s.disabled=true;try{const id=s.dataset.mrole||s.dataset.mplayer;const patch=s.dataset.mrole?{role:s.value}:{player_id:s.value||null};
+    const {error}=await sb.from('members').update(patch).eq('user_id',id);if(error)throw error;await reload('members')}catch(err){note('Kunde inte spara: '+(err?.message||err))}s.disabled=false});
+
+function curveData(){const rs=sRounds();const fin=S.config.find(c=>c.id==='final-'+season);
+  const pids=[...new Set(S.scores.filter(s=>rs.some(r=>r.id===s.round)&&n(s.result)>0).map(s=>s.player))];
+  const cum=Object.fromEntries(pids.map(id=>[id,0]));const series=Object.fromEntries(pids.map(id=>[id,[]]));
+  rs.forEach(r=>{const pts=roundPoints(r.id);Object.entries(pts).forEach(([id,v])=>{if(id in cum)cum[id]+=v});
+    S.events.filter(e=>e.round===r.id).forEach(e=>{if(e.player in cum)cum[e.player]+=evPts(e)+(fin&&fin.round===r.id&&FX[e.type]?FX[e.type]*cnt(e):0)});
+    if(fin&&fin.round===r.id)AW.forEach(a=>{const id=fin.awards?.[a.k];if(id in cum)cum[id]+=a.p});
+    pids.forEach(id=>series[id].push(cum[id]))});
+  return {rs,pids:pids.sort((a,b)=>cum[b]-cum[a]),series}}
+function drawCurve(){const s=$('#curve');if(!s)return;const W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;
+  const {rs,pids,series}=curveData();
+  $('#curveleg').innerHTML=pids.map(id=>`<span><i style="background:${esc(pcol(id))};border-radius:50%"></i>${esc(pname(id))}</span>`).join('');
+  if(rs.length<1||!pids.length){s.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="currentColor" opacity=".6" font-size="14">Inga rundor att visa än.</text>`;return}
+  const sm=W<520,L=sm?30:40,Rr=sm?12:20,T=12,B=sm?40:52;const iw=W-L-Rr,ih=H-T-B;
+  const mx=Math.max(1,...pids.map(id=>Math.max(...series[id])));const step=mx>150?50:mx>60?20:mx>25?10:5;const top=Math.ceil(mx/step)*step;
+  const x=i=>L+(rs.length===1?iw/2:i*iw/(rs.length-1)),y=v=>T+ih-v/top*ih;
+  let g='';for(let v=0;v<=top;v+=step)g+=`<line x1="${L}" x2="${W-Rr}" y1="${y(v)}" y2="${y(v)}" stroke="currentColor" opacity=".12"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" font-size="12" fill="currentColor" opacity=".6">${v}</text>`;
+  const every=Math.max(1,Math.ceil(rs.length/(sm?5:12)));
+  rs.forEach((r,i)=>{if(i%every&&i!==rs.length-1)return;g+=`<text transform="translate(${x(i)},${H-B+16}) rotate(-35)" text-anchor="end" font-size="12" fill="currentColor" opacity=".7">${esc(dlabel(r.date))}</text>`});
+  pids.forEach(id=>{const c=esc(pcol(id)),pts=series[id].map((v,i)=>`${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+    g+=`<polyline points="${pts}" fill="none" stroke="${c}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+    if(rs.length<=40)series[id].forEach((v,i)=>{g+=`<circle cx="${x(i)}" cy="${y(v)}" r="3" fill="${c}"><title>${esc(pname(id))} · ${esc(dlabel(rs[i].date))}: ${fmt(v)} p</title></circle>`})});
+  s.innerHTML=g}
+const curveRO=new ResizeObserver(()=>drawCurve());curveRO.observe($('#curvefig'));
+
+/* ---------- dialoger ---------- */
+const modal=$('#modal'),box=$('#box');
+function open(html){box.innerHTML=html;modal.classList.add('on');box.querySelector('input,select')?.focus()}
+function close(){modal.classList.remove('on');box.innerHTML=''}
+modal.addEventListener('click',e=>{if(e.target===modal)close()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal.classList.contains('on'))close()});
+function guard(){if(canWrite===false){note('Du har läsbehörighet och kan inte ändra något. Kontakta administratören om du behöver mer behörighet.');close();return false}
+  if(!db||!live){note('Inte ansluten till databasen ännu – inget sparas.');return false}return true}
+function note(t){const el=$('#note');el.hidden=!t;el.textContent=t||''}
+const TB={players:'players',rounds:'rounds',scores:'scores',events:'events',config:'finals',settings:'settings',members:'members'};
+function toRow(col,id,o){switch(col){
+  case 'players':return {id,name:o.name,golfid:o.golfid||'',hcp_start:o.hcpStart||'',hcp_mid:o.hcpMid||'',hcp_end:o.hcpEnd||'',color:o.color||'',active:o.active!==false};
+  case 'rounds':return {id,date:o.date,course:o.course||'',holes:o.holes||null,loop:o.loop||'',weather:o.weather||'',temp:String(o.temp??''),wind:String(o.wind??''),greens:o.greens||'',breakfast:o.breakfast||'',note:o.note||''};
+  case 'scores':return {id,round_id:o.round,player_id:o.player,result:n(o.result),holes:n(o.holes)||null};
+  case 'events':return {id,round_id:o.round,player_id:o.player,type:o.type,count:o.count||1,hole:o.hole||'',points:n(o.points),note:o.note||''};
+  case 'config':return {season:String(id).replace(/^final-/,''),round_id:o.round||null,awards:o.awards||{}};
+  case 'settings':return {key:'activeSeason',value:o.activeSeason}}}
+const FROM={players:r=>({id:r.id,name:r.name,golfid:r.golfid,hcpStart:r.hcp_start,hcpMid:r.hcp_mid,hcpEnd:r.hcp_end,color:r.color,active:r.active}),
+  rounds:r=>({id:r.id,date:r.date,course:r.course,holes:r.holes,loop:r.loop,weather:r.weather,temp:r.temp,wind:r.wind,greens:r.greens,breakfast:r.breakfast,note:r.note}),
+  scores:r=>({id:r.id,round:r.round_id,player:r.player_id,result:r.result,holes:r.holes}),
+  events:r=>({id:r.id,round:r.round_id,player:r.player_id,type:r.type,count:r.count,hole:r.hole,points:r.points,note:r.note}),
+  config:r=>({id:'final-'+r.season,round:r.round_id||'',awards:r.awards||{}}),
+  settings:r=>r.key==='activeSeason'?{id:'params',activeSeason:r.value}:null,
+  members:r=>r};
+async function save(col,id,obj){const {error}=await sb.from(TB[col]).upsert(toRow(col,id,obj));if(error)throw error;await reload(col)}
+async function del(col,id){const k=col==='config'?'season':'id',v=col==='config'?String(id).replace(/^final-/,''):id;
+  const {error}=await sb.from(TB[col]).delete().eq(k,v);if(error)throw error;await reload(col)}
+async function reload(col){const rows=[];for(let from=0;;from+=1000){const {data,error}=await sb.from(TB[col]).select('*').range(from,from+999);
+    if(error){note('Kunde inte läsa '+col+': '+error.message);return}rows.push(...data);if(data.length<1000)break}
+  const list=rows.map(FROM[col]).filter(Boolean);
+  if(col==='players')S.players=list;else if(col==='rounds'||col==='scores'||col==='events'){RAW[col]=list;merge()}else S[col]=list;
+  if(col==='members'){myRole=list.find(m=>m.user_id===meId)?.role||'vantar';applyRole();if(myRole!=='vantar'&&!live&&!starting&&meId)startData()}
+  render()}
+function armDelete(btn,fn){if(btn.dataset.armed){fn()}else{btn.dataset.armed=1;btn.textContent='Säker? Klicka igen';setTimeout(()=>{if(btn.isConnected){delete btn.dataset.armed;btn.textContent=btn.dataset.label}},4000)}}
+
+function playerDialog(id){
+  const p=S.players.find(x=>x.id===id)||{name:'',golfid:'',hcpStart:'',hcpMid:'',hcpEnd:'',active:true};
+  open(`<h3>${id?'Ändra spelare':'Ny spelare'}</h3><form id="pf"><div class="grid">
+    <div class="wide"><label>Namn<input name="name" required value="${esc(p.name)}"></label></div>
+    <div><label>Golf-id<input name="golfid" value="${esc(p.golfid||'')}"></label></div>
+    <div><label>Hcp start<input name="hcpStart" inputmode="decimal" value="${esc(p.hcpStart??'')}"></label></div>
+    <div><label>Hcp mitt (2 jan)<input name="hcpMid" inputmode="decimal" value="${esc(p.hcpMid??'')}"></label></div>
+    <div><label>Hcp slut (1 maj)<input name="hcpEnd" inputmode="decimal" value="${esc(p.hcpEnd??'')}"></label></div>
+    <div><label>Färg i diagram<input type="color" name="color" value="${esc(pcol(id||'x'))}" style="padding:4px"></label></div>
+    <div><label>Status<select name="active"><option value="1">Aktiv</option><option value="0" ${p.active===false?'selected':''}>Vilande</option></select></label></div>
+  </div><div class="acts"><div>${id?'<button type="button" class="danger" id="pdel" data-label="Ta bort spelare">Ta bort spelare</button>':''}</div><div><button type="button" id="cx">Avbryt</button><button class="pri">Spara</button></div></div></form>`);
+  $('#cx').onclick=close;
+  if(id)$('#pdel').onclick=e=>armDelete(e.currentTarget,async()=>{if(!guard())return;await del('players',id);close()});
+  $('#pf').onsubmit=async e=>{e.preventDefault();if(!guard())return;const f=new FormData(e.target);
+    const name=f.get('name').trim();if(!name)return;
+    const pid=id||'p-'+slug(name)+'-'+Date.now().toString(36);
+    await save('players',pid,{id:pid,name,golfid:f.get('golfid').trim(),hcpStart:f.get('hcpStart').trim(),hcpMid:f.get('hcpMid').trim(),hcpEnd:f.get('hcpEnd').trim(),color:f.get('color')||'',active:f.get('active')==='1'});close()};
+}
+
+function roundDialog(id){
+  const r=S.rounds.find(x=>x.id===id)||{date:today(),course:'',holes:18,temp:'',wind:'',weather:'',greens:'',breakfast:'',note:''};
+  const ps=S.players.filter(p=>p.active!==false||S.scores.some(s=>s.round===id&&s.player===p.id)).sort((a,b)=>a.name.localeCompare(b.name,'sv'));
+  const sc=pid=>S.scores.find(s=>s.round===id&&s.player===pid);
+  const curC=!r.course?'':[...HOME,...COURSES].includes(r.course)?r.course:'__other';
+  const opt=(arr,v)=>arr.map(o=>`<option ${o===v?'selected':''} value="${esc(o)}">${esc(o||'–')}</option>`).join('');
+  open(`<h3>${id?'Redigera runda':'Ny runda'}</h3><form id="rf">
+    <fieldset><legend>Speltillfälle</legend><div class="grid">
+      <div><label>Datum<input type="date" name="date" required value="${esc(r.date)}" ${id?'readonly':''}></label></div>
+      <div class="wide"><label for="cs">Bana</label><select name="course" id="cs" size="3" style="height:auto">${[...HOME,...COURSES].map(c=>`<option ${c===curC?'selected':''}>${esc(c)}</option>`).join('')}<option value="__other" ${curC==='__other'?'selected':''}>Annan bana…</option></select><input name="courseOther" id="co" style="margin-top:8px" placeholder="Skriv banans namn" value="${curC==='__other'?esc(r.course):''}" ${curC==='__other'?'':'hidden'}></div>
+      <div><label>Antal hål (planerat)<select name="holes">${[18,16,12,9].map(h=>`<option ${+r.holes===h?'selected':''}>${h}</option>`).join('')}</select></label></div>
+      <div><label>Slinga<select name="loop" size="2" style="height:auto">${LOOPS.map(l=>`<option ${l===r.loop?'selected':''}>${l}</option>`).join('')}</select></label></div>
+    </div></fieldset>
+    <fieldset><legend>Väder</legend><div class="grid">
+      <div><label>Väder<select name="weather">${opt(WEATHER,r.weather||'')}</select></label></div>
+      <div><label>Temperatur °C<input name="temp" inputmode="decimal" value="${esc(r.temp??'')}"></label></div>
+      <div><label>Vind m/s<input name="wind" value="${esc(r.wind??'')}" placeholder="t.ex. 8–13"></label></div>
+      <div><label>Greener<select name="greens">${opt(GREENS,r.greens||'')}</select></label></div>
+      <div><label>Frukostansvarig<select name="breakfast"><option value="">–</option>${ps.map(p=>`<option value="${esc(p.id)}" ${p.id===r.breakfast?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label></div>
+      <div class="wide"><label>Kommentar<textarea name="note" rows="2">${esc(r.note||'')}</textarea></label></div>
+    </div></fieldset>
+    <fieldset><legend>Resultat (poängbogey/stableford)</legend><div class="scroll"><table class="sc"><tr><th>Spelade</th><th>Spelare</th><th>Resultat</th><th>Hål</th><th class="num">Poäng</th></tr>
+      ${ps.map(p=>{const s=sc(p.id);return `<tr data-p="${esc(p.id)}"><td><input type="checkbox" ${s&&n(s.result)>0?'checked':''} aria-label="Spelade"></td><td>${esc(p.name)}</td><td><input class="res" inputmode="numeric" value="${s?esc(s.result):''}" aria-label="Resultat"></td><td><input class="hl" inputmode="numeric" value="${s?esc(s.holes):''}" placeholder="${esc(r.holes||18)}" aria-label="Hål"></td><td class="num pts">–</td></tr>`}).join('')||'<tr><td colspan="5" class="empty">Lägg till spelare först.</td></tr>'}
+    </table></div></fieldset>
+    <div class="acts"><div>${id?'<button type="button" class="danger" id="rdel" data-label="Ta bort runda">Ta bort runda</button>':''}</div><div><button type="button" id="cx">Avbryt</button><button class="pri">Spara runda</button></div></div></form>`);
+  const f=$('#rf');
+  $('#cs').onchange=e=>{const o=e.target.value==='__other';$('#co').hidden=!o;if(o)$('#co').focus()};
+  const calc=()=>{const rows=[...f.querySelectorAll('tr[data-p]')].map(tr=>({tr,on:tr.querySelector('[type=checkbox]').checked,res:n(tr.querySelector('.res').value)}));
+    const pl=rows.filter(x=>x.on&&x.res>0).sort((a,b)=>a.res-b.res),k=pl.length;
+    rows.forEach(x=>x.tr.querySelector('.pts').textContent='–');
+    for(let i=0;i<k;){let j=i;while(j+1<k&&pl[j+1].res===pl[i].res)j++;let sum=0;for(let q=i;q<=j;q++)sum+=q===k-1?k+1:q+1;for(let q=i;q<=j;q++)pl[q].tr.querySelector('.pts').textContent=fmt(sum/(j-i+1));i=j+1}};
+  f.addEventListener('input',e=>{if(e.target.classList.contains('res')&&e.target.value)e.target.closest('tr').querySelector('[type=checkbox]').checked=true;calc()});
+  calc();
+  $('#cx').onclick=close;
+  if(id)$('#rdel').onclick=e=>armDelete(e.currentTarget,async()=>{if(!guard())return;
+    for(const s of S.scores.filter(s=>s.round===id))await del('scores',s.id);
+    for(const ev of S.events.filter(ev=>ev.round===id))await del('events',ev.id);
+    await del('rounds',id);close()});
+  f.onsubmit=async e=>{e.preventDefault();if(!guard())return;const d=new FormData(f);const date=d.get('date');
+    const rid=id||'r-'+date;
+    if(!id&&S.rounds.some(x=>x.id===rid)){note('Det finns redan en runda '+date+'. Öppna den under Rundor i stället.');close();return}
+    await save('rounds',rid,{id:rid,date,loop:d.get('loop')||'',course:(d.get('course')==='__other'?d.get('courseOther'):d.get('course')||'').trim(),holes:+d.get('holes'),breakfast:d.get('breakfast'),weather:d.get('weather'),temp:d.get('temp').trim(),wind:d.get('wind').trim(),greens:d.get('greens'),note:d.get('note').trim()});
+    for(const tr of f.querySelectorAll('tr[data-p]')){const pid=tr.dataset.p,sid='s-'+date+'-'+pid,on=tr.querySelector('[type=checkbox]').checked,res=n(tr.querySelector('.res').value);
+      const old=S.scores.find(s=>s.id===sid);
+      if(on&&res>0){const holes=n(tr.querySelector('.hl').value)||+d.get('holes');
+        if(!old||n(old.result)!==res||n(old.holes)!==holes)await save('scores',sid,{id:sid,round:rid,player:pid,result:res,holes});}
+      else if(old)await del('scores',sid)}
+    close();location.hash='rundor'};
+}
+
+function eventDialog(){
+  const rs=sRounds().filter(r=>!r.ro).slice().reverse();
+  if(!rs.length){note('Registrera en runda först, så kan du koppla birdies och HIO till den.');return}
+  open(`<h3>Registrera birdies, eagles eller HIO</h3><form id="ef"><div class="grid">
+    <div><label>Runda<select name="round">${rs.map(r=>`<option value="${esc(r.id)}">${esc(dlabel(r.date))} ${esc(r.course||'')}</option>`).join('')}</select></label></div>
+    <div><label>Spelare<select name="player">${S.players.filter(p=>p.active!==false).map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select></label></div>
+    <div><label>Typ<select name="type" id="et">${Object.entries(TYPES).map(([k,v])=>`<option value="${k}">${v}${PTS[k]?' ('+PTS[k]+' p)':''}</option>`).join('')}</select></label></div>
+    <div id="cw"><label>Antal<input name="count" id="ec" type="number" min="0" max="18" step="1" value="1" inputmode="numeric"></label></div>
+    <div><label>Hål<input name="hole" placeholder="t.ex. 4, 11"></label></div>
+    <div id="bp" hidden><label>Bonuspoäng<input name="points" inputmode="decimal" placeholder="t.ex. 5 för nearest pin"></label></div>
+    <div class="wide"><label>Notering<input name="note" placeholder="t.ex. järn 7, 145 m"></label></div>
+  </div><p id="ep" style="margin:0 0 8px;font-weight:600"></p><p id="ee" class="danger" style="margin:0 0 8px" hidden></p><div class="acts"><div></div><div><button type="button" id="cx">Avbryt</button><button class="pri">Spara</button></div></div></form>`);
+  $('#cx').onclick=close;
+  const prev=()=>{const t=$('#et').value,c=n($('#ec').value);$('#bp').hidden=t!=='bonus';$('#cw').hidden=t==='bonus';
+    $('#ep').textContent=t==='bonus'?'':`${c} × ${PTS[t]} p = ${fmt(c*PTS[t])} poäng`};
+  $('#ef').addEventListener('input',prev);$('#et').onchange=prev;prev();
+  $('#ef').onsubmit=async e=>{e.preventDefault();if(!guard())return;const d=new FormData(e.target);
+    const type=d.get('type'),count=Math.round(n(d.get('count')));
+    if(type!=='bonus'&&count<1){const ee=$('#ee');ee.hidden=false;ee.textContent='Ange antal (minst 1) innan du sparar.';$('#ec').focus();return}
+    const eid='e-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+    await save('events',eid,{id:eid,round:d.get('round'),player:d.get('player'),type,count:type==='bonus'?1:count,hole:d.get('hole').trim(),points:type==='bonus'?n(d.get('points')):0,note:d.get('note').trim()});close()};
+}
+
+/* ---------- händelser ---------- */
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.matches('[data-new-round]'))roundDialog();
+  else if(b.dataset.editRound)roundDialog(b.dataset.editRound);
+  else if(b.dataset.editPlayer)playerDialog(b.dataset.editPlayer);
+  else if(b.id==='newPlayer')playerDialog();
+  else if(b.id==='newEvent')eventDialog();
+  else if(b.dataset.delEvent){b.dataset.label=b.dataset.label||b.textContent;armDelete(b,async()=>{if(guard())await del('events',b.dataset.delEvent)})}
+});
+$('#pfilter').onchange=e=>{pFilter=e.target.value;render()};
+$('#season').onchange=e=>{season=e.target.value;seasonPicked=true;render()};
+const views=['stallning','rundor','birdies','spelare','handicap','final','historik','behorighet','om'];
+function route(){const v=views.includes(location.hash.slice(1))?location.hash.slice(1):'stallning';
+  document.querySelectorAll('section[data-view]').forEach(s=>s.classList.toggle('on',s.dataset.view===v));
+  document.querySelectorAll('#tabs a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v))}
+addEventListener('hashchange',route);route();render();
+fetch('history.json').then(r=>r.ok?r.json():[]).then(d=>{loadHist(Array.isArray(d)?d:[]);render()}).catch(()=>{});
+
+/* ---------- lagring: Supabase ---------- */
+const SUPABASE_URL='https://grcumciwmybswkzuwxkb.supabase.co';
+const SUPABASE_KEY='sb_publishable_i4L1na_5toBNPofVY9ohDw_V3z6GXD7';
+const st=$('#status');
+function setStatus(cls,t){st.className=cls;st.querySelector('span').textContent=t}
+let chan=null;const pend={};
+function queue(col){clearTimeout(pend[col]);pend[col]=setTimeout(()=>reload(col),300)}
+function showAuth(on){document.body.classList.toggle('out',on);$('#authBox').hidden=!on;$('#logout').hidden=on;if(on){$('#role').hidden=true}}
+let starting=false;
+async function startData(){if(starting||live)return;starting=true;setStatus('','Hämtar data…');
+  if(!chan)chan=sb.channel('post-app').on('postgres_changes',{event:'*',schema:'public'},p=>{const col=Object.keys(TB).find(k=>TB[k]===p.table);if(col)queue(col)}).subscribe();
+  await reload('members');
+  if(myRole==='vantar'){starting=false;note('Ditt konto väntar på att administratören ger dig behörighet. Prova igen senare.');setStatus('ok','Inloggad');return}
+  await Promise.all(['players','rounds','scores','events','config','settings'].map(reload));
+  live=true;starting=false;setStatus('ok','Inloggad · uppdateras live');note('')}
+async function handleSession(session){
+  if(!session){meId=null;db=null;live=false;starting=false;myRole='';S.players=[];S.members=[];S.config=[];S.settings=[];RAW.rounds=[];RAW.scores=[];RAW.events=[];merge();
+    if(chan){sb.removeChannel(chan);chan=null}showAuth(true);setStatus('','Inte inloggad');render();return}
+  if(meId===session.user.id)return;
+  meId=session.user.id;db=sb;showAuth(false);await startData()}
+const aMsg=t=>{$('#aMsg').textContent=t||''};
+$('#authForm').addEventListener('submit',async e=>{e.preventDefault();aMsg('Loggar in…');
+  if($('#authForm').dataset.mode==='reset'){const {error}=await sb.auth.updateUser({password:$('#aPw').value});aMsg(error?'Kunde inte byta lösenord: '+error.message:'Lösenordet är bytt.');if(!error){$('#authForm').dataset.mode='';$('#authTitle').textContent='Logga in'}return}
+  const {error}=await sb.auth.signInWithPassword({email:$('#aEmail').value.trim(),password:$('#aPw').value});
+  aMsg(error?(error.message.includes('Invalid')?'Fel e-post eller lösenord.':error.message):'')});
+$('#aSignup').addEventListener('click',async()=>{const email=$('#aEmail').value.trim(),pw=$('#aPw').value;
+  if(!email||pw.length<8){aMsg('Fyll i e-post och ett lösenord på minst 8 tecken.');return}
+  aMsg('Skapar konto…');const {data,error}=await sb.auth.signUp({email,password:pw,options:{emailRedirectTo:location.origin+location.pathname}});
+  if(error){aMsg('Kunde inte skapa konto: '+error.message);return}
+  aMsg(data.session?'Kontot är skapat.':'Kontot är skapat. Bekräfta via länken i din e-post och logga sedan in.')});
+$('#aForgot').addEventListener('click',async()=>{const email=$('#aEmail').value.trim();if(!email){aMsg('Skriv din e-post först.');return}
+  const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
+  aMsg(error?'Något gick fel: '+error.message:'Ett mejl med en länk för nytt lösenord är skickat.')});
+$('#logout').addEventListener('click',()=>sb.auth.signOut());
+(async()=>{
+  if(!window.supabase||SUPABASE_URL.startsWith('KLISTRA')){setStatus('err','Inte konfigurerad');note('Appen är inte kopplad till databasen än (Supabase-adress och nyckel saknas).');return}
+  sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+  sb.auth.onAuthStateChange((ev,session)=>{setTimeout(()=>{
+    if(ev==='PASSWORD_RECOVERY'){showAuth(true);$('#authForm').dataset.mode='reset';$('#authTitle').textContent='Välj nytt lösenord';aMsg('Skriv ett nytt lösenord och tryck Logga in.');return}
+    handleSession(session)},0)});
+  const {data}=await sb.auth.getSession();handleSession(data.session);
+})();
+}
+</script>
+</body>
+</html>
