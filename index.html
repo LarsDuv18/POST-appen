@@ -53,7 +53,7 @@ nav a[aria-current]{background:var(--bg);color:var(--ink)}
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><div style="display:flex;flex-direction:column;gap:2px"><select id="season" aria-label="Säsong"></select><small id="snote" style="color:#cfe3d7;font-size:12px" hidden>* Siffror finns ej i appen</small></div><span id="role" hidden></span><button id="logout" hidden style="min-height:36px;padding:0 12px;background:transparent;color:#fff;border-color:#2f6b51">Logga ut</button><div id="status"><i></i><span>Ansluter…</span></div></div>
   </div>
   <nav id="tabs">
-    <a href="#stallning">Ställning</a><a href="#rundor">Rundor</a><a href="#birdies">Birdies &amp; HIO</a><a href="#spelare">Spelare</a><a href="#handicap">Handicap</a><a href="#final">Final</a><a href="#historik">All-time Records</a><a href="#behorighet" id="navAcc" hidden>Administration</a><a href="#om">Så är appen byggd</a>
+    <a href="#stallning">Ställning</a><a href="#rundor">Rundor</a><a href="#birdies">Birdies &amp; HIO</a><a href="#spelare">Spelare</a><a href="#handicap">Handicap</a><a href="#final">Final</a><a href="#historik">All-time Records</a><a href="#behorighet" id="navAcc" hidden>Administration</a><a href="#om">Så är appen byggd</a><a href="#vader">Väder</a>
   </nav>
 </header>
 
@@ -246,6 +246,23 @@ body.out main>section,body.out nav,body.out #season,body.out #snote{display:none
       <p>Sidan lyssnar på ändringar i databasen (Supabase Realtime), så när någon sparar syns det på allas skärmar utan omladdning. Under Administration kan all data laddas ner som en Excelfil med en flik per del – gör det regelbundet och spara filen på ett säkert ställe. Ett schemalagt jobb på GitHub väcker databasen varje vecka så att gratisprojektet inte pausas under uppehåll.</p>
 
       <p><b>Vill du bygga vidare?</b> Be Claude till exempel om statistik per bana eller att föra in säsongen 2026-27 i All-time Records när den är slut.</p>
+    </div>
+  </section>
+  <section data-view="vader">
+    <style>
+    .wx{width:100%;border-collapse:collapse}.wx th,.wx td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+    .wx .src{font-size:13px;color:var(--mute);font-weight:600;text-transform:none}
+    .wx .day{font-family:"Barlow Condensed";font-size:22px;line-height:1.1;white-space:nowrap}.wx .day small{display:block;font-family:Inter;font-size:13px;color:var(--mute)}
+    .wx .t{font-variant-numeric:tabular-nums;white-space:nowrap}.wx .t b{font-size:18px}
+    .wx .sym{font-weight:600}.wx .meta{font-size:13px;color:var(--mute);white-space:nowrap}
+    .wx tr.today td{background:light-dark(#eef6f1,#1b2e24)}
+    @media(max-width:700px){.wx thead{display:none}.wx tr{display:grid;grid-template-columns:1fr 1fr;border-bottom:2px solid var(--line)}.wx td{border:0}.wx td.dcell{grid-column:1/-1;padding-bottom:0}.wx td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute);font-weight:600}}
+    </style>
+    <div class="card">
+      <div class="head"><h2>Väder i Ljunghusen – 7 dygn</h2><button id="wxReload">Uppdatera</button></div>
+      <p id="wxInfo" style="font-size:14px;color:var(--mute);margin:0 0 12px">Hämtar prognoser…</p>
+      <div class="scroll"><table class="wx" id="wx"></table></div>
+      <p style="font-size:13px;color:var(--mute);margin:14px 0 0">Källor: <a href="https://www.smhi.se/" style="color:var(--green2)">SMHI</a> (öppen data, prognosmodellen SNOW) och <a href="https://www.dmi.dk/" style="color:var(--green2)">DMI</a> (HARMONIE-modellen de första ~2,5 dygnen, därefter ECMWF, hämtat via Open-Meteo). Temperatur min/max i °C, vind = högsta medelvind (byvind) i m/s, nederbörd = dygnssumma i mm. Vädret avser mitt på dagen.</p>
     </div>
   </section>
 </main>
@@ -623,8 +640,40 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
 });
 $('#pfilter').onchange=e=>{pFilter=e.target.value;render()};
 $('#season').onchange=e=>{season=e.target.value;seasonPicked=true;render()};
-const views=['stallning','rundor','birdies','spelare','handicap','final','historik','behorighet','om'];
-function route(){const v=views.includes(location.hash.slice(1))?location.hash.slice(1):'stallning';
+const WX={lat:55.3965,lon:12.9195,at:0};
+const SMHISYM=['','Klart','Nästan klart','Växlande molnighet','Halvklart','Molnigt','Mulet','Dimma','Lätta regnskurar','Regnskurar','Kraftiga regnskurar','Åskskurar','Lätta byar av snöblandat regn','Byar av snöblandat regn','Kraftiga byar av snöblandat regn','Lätta snöbyar','Snöbyar','Kraftiga snöbyar','Lätt regn','Regn','Kraftigt regn','Åska','Lätt snöblandat regn','Snöblandat regn','Kraftigt snöblandat regn','Lätt snöfall','Snöfall','Kraftigt snöfall'];
+const WMO={0:'Klart',1:'Mestadels klart',2:'Halvklart',3:'Mulet',45:'Dimma',48:'Rimfrostdimma',51:'Lätt duggregn',53:'Duggregn',55:'Kraftigt duggregn',56:'Underkylt duggregn',57:'Underkylt duggregn',61:'Lätt regn',63:'Regn',65:'Kraftigt regn',66:'Underkylt regn',67:'Underkylt regn',71:'Lätt snöfall',73:'Snöfall',75:'Kraftigt snöfall',77:'Snökorn',80:'Lätta regnskurar',81:'Regnskurar',82:'Kraftiga regnskurar',85:'Snöbyar',86:'Kraftiga snöbyar',95:'Åska',96:'Åska med hagel',99:'Åska med hagel'};
+const locDate=d=>d.toLocaleDateString('sv-SE',{timeZone:'Europe/Stockholm'});
+const locHour=d=>+d.toLocaleString('sv-SE',{timeZone:'Europe/Stockholm',hour:'2-digit',hour12:false});
+const ok=v=>typeof v==='number'&&isFinite(v)&&v<9000;
+async function smhiDays(){const u=`https://opendata-download-metfcst.smhi.se/api/category/snow1g/version/1/geotype/point/lon/${WX.lon}/lat/${WX.lat}/data.json`;
+  const r=await fetch(u);if(!r.ok)throw new Error('SMHI svarade '+r.status);const j=await r.json();const days={};
+  (j.timeSeries||[]).forEach(e=>{const t=new Date(e.time||e.validTime),d=e.data||{};const k=locDate(t),h=locHour(t);const o=days[k]||(days[k]={tmin:null,tmax:null,ws:null,gust:null,pr:0,sym:null,symd:99});
+    const T=d.air_temperature;if(ok(T)){o.tmin=o.tmin==null?T:Math.min(o.tmin,T);o.tmax=o.tmax==null?T:Math.max(o.tmax,T)}
+    if(ok(d.wind_speed))o.ws=Math.max(o.ws??0,d.wind_speed);if(ok(d.wind_speed_of_gust))o.gust=Math.max(o.gust??0,d.wind_speed_of_gust);
+    const p=d.precipitation_amount_mean;if(ok(p))o.pr+=p;
+    if(d.symbol_code!=null&&Math.abs(h-13)<o.symd){o.symd=Math.abs(h-13);o.sym=typeof d.symbol_code==='number'?(SMHISYM[d.symbol_code]||'Kod '+d.symbol_code):String(d.symbol_code)}});
+  return {days,ref:j.referenceTime||j.approvedTime||''}}
+async function dmiDays(){const u=`https://api.open-meteo.com/v1/forecast?latitude=${WX.lat}&longitude=${WX.lon}&models=dmi_seamless&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max,wind_gusts_10m_max&wind_speed_unit=ms&timezone=Europe%2FStockholm&forecast_days=8`;
+  const r=await fetch(u);if(!r.ok)throw new Error('DMI/Open-Meteo svarade '+r.status);const j=await r.json(),D=j.daily||{},days={};
+  (D.time||[]).forEach((k,i)=>{days[k]={tmin:D.temperature_2m_min?.[i],tmax:D.temperature_2m_max?.[i],ws:D.wind_speed_10m_max?.[i],gust:D.wind_gusts_10m_max?.[i],pr:D.precipitation_sum?.[i],sym:WMO[D.weather_code?.[i]]??(D.weather_code?.[i]!=null?'Kod '+D.weather_code[i]:null)}});
+  return {days}}
+const f1=v=>ok(v)?(Math.round(v*10)/10).toLocaleString('sv-SE'):'–';const f0=v=>ok(v)?Math.round(v):'–';
+function wxCells(o,src){if(!o)return `<td data-l="${src}" colspan="1"><span class="meta">Ingen prognos</span></td>`;
+  return `<td data-l="${src}"><div class="sym">${esc(o.sym||'–')}</div><div class="t"><b>${f0(o.tmax)}°</b> / ${f0(o.tmin)}°</div><div class="meta">Vind ${f0(o.ws)} (${f0(o.gust)}) m/s · ${f1(o.pr)} mm</div></td>`}
+async function loadWeather(force){if(!force&&Date.now()-WX.at<30*60*1000&&$('#wx').innerHTML)return;WX.at=Date.now();
+  $('#wxInfo').textContent='Hämtar prognoser…';
+  const [s,d]=await Promise.allSettled([smhiDays(),dmiDays()]);
+  const start=new Date(),keys=[];for(let i=0;i<7;i++){const x=new Date(start.getTime()+i*864e5);keys.push(locDate(x))}
+  const S1=s.status==='fulfilled'?s.value.days:null,D1=d.status==='fulfilled'?d.value.days:null;
+  $('#wx').innerHTML=`<thead><tr><th>Dag</th><th class="src">SMHI</th><th class="src">DMI</th></tr></thead><tbody>`+keys.map((k,i)=>{const [y,m,dd]=k.split('-').map(Number);const dt=new Date(y,m-1,dd);
+    const wd=dt.toLocaleDateString('sv-SE',{weekday:'long'});return `<tr class="${i===0?'today':''}"><td class="dcell" data-l=""><div class="day">${i===0?'Idag':i===1?'Imorgon':wd[0].toUpperCase()+wd.slice(1)}<small>${dt.toLocaleDateString('sv-SE',{day:'numeric',month:'short'})}</small></div></td>${S1?wxCells(S1[k],'SMHI'):'<td data-l="SMHI"><span class="meta">–</span></td>'}${D1?wxCells(D1[k],'DMI'):'<td data-l="DMI"><span class="meta">–</span></td>'}</tr>`}).join('')+'</tbody>';
+  const msg=[];if(s.status!=='fulfilled')msg.push('SMHI kunde inte hämtas ('+(s.reason?.message||'fel')+').');if(d.status!=='fulfilled')msg.push('DMI kunde inte hämtas ('+(d.reason?.message||'fel')+').');
+  const ref=s.status==='fulfilled'&&s.value.ref?' SMHI-prognosen gjordes '+new Date(s.value.ref).toLocaleString('sv-SE',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'.':'';
+  $('#wxInfo').textContent=(msg.join(' ')||'Prognos för golfbanan i Ljunghusen, hämtad '+new Date().toLocaleTimeString('sv-SE',{hour:'2-digit',minute:'2-digit'})+'.')+ref}
+$('#wxReload').addEventListener('click',()=>loadWeather(true));
+const views=['stallning','rundor','birdies','spelare','handicap','final','historik','behorighet','om','vader'];
+function route(){const v=views.includes(location.hash.slice(1))?location.hash.slice(1):'stallning';if(v==='vader')loadWeather();
   document.querySelectorAll('section[data-view]').forEach(s=>s.classList.toggle('on',s.dataset.view===v));
   document.querySelectorAll('#tabs a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v))}
 addEventListener('hashchange',route);route();render();
