@@ -53,7 +53,7 @@ nav a[aria-current]{background:var(--bg);color:var(--ink)}
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><div style="display:flex;flex-direction:column;gap:2px"><select id="season" aria-label="Säsong"></select><small id="snote" style="color:#cfe3d7;font-size:12px" hidden>* Siffror finns ej i appen</small></div><span id="role" hidden></span><button id="logout" hidden style="min-height:36px;padding:0 12px;background:transparent;color:#fff;border-color:#2f6b51">Logga ut</button><div id="status"><i></i><span>Ansluter…</span></div></div>
   </div>
   <nav id="tabs">
-    <a href="#stallning">Ställning</a><a href="#rundor">Rundor</a><a href="#birdies">Birdies &amp; HIO</a><a href="#spelare">Spelare</a><a href="#handicap">Handicap</a><a href="#final">Final</a><a href="#historik">All-time Records</a><a href="#behorighet" id="navAcc" hidden>Administration</a><a href="#om">Så är appen byggd</a><a href="#vader">Väder</a>
+    <a href="#stallning">Ställning</a><a href="#rundor">Rundor</a><a href="#birdies">Birdies &amp; HIO</a><a href="#spelare">Spelare</a><a href="#handicap">Handicap</a><a href="#final">Final</a><a href="#historik">All-time Records</a><a href="#behorighet" id="navAcc" hidden>Administration</a><a href="#om">Så är appen byggd</a><a href="#vader">Väder &amp; Banstatus</a>
   </nav>
 </header>
 
@@ -255,9 +255,20 @@ body.out main>section,body.out nav,body.out #season,body.out #snote{display:none
     .wx .day{font-family:"Barlow Condensed";font-size:22px;line-height:1.1;white-space:nowrap}.wx .day small{display:block;font-family:Inter;font-size:13px;color:var(--mute)}
     .wx .t{font-variant-numeric:tabular-nums;white-space:nowrap}.wx .t b{font-size:18px}
     .wx .sym{font-weight:600}.wx .meta{font-size:13px;color:var(--mute);white-space:nowrap}
+    .bsgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+    .bs{border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+    .bs h3{font-size:24px;margin:0 0 8px}.bs .st{font-weight:600;font-size:17px;padding-left:14px;position:relative}
+    .bs .st::before{content:'';position:absolute;left:0;top:.45em;width:8px;height:8px;border-radius:50%;background:var(--mute)}
+    .bs .st.open::before{background:#2fa36b}.bs .st.closed::before{background:var(--red)}
+    .bs details{margin-top:10px}.bs summary{cursor:pointer;color:var(--green2);font-weight:600;min-height:32px}.bs ul{margin:6px 0 0;padding-left:18px}.bs li{margin:3px 0}
     .wx tr.today td{background:light-dark(#eef6f1,#1b2e24)}
     @media(max-width:700px){.wx thead{display:none}.wx tr{display:grid;grid-template-columns:1fr 1fr;border-bottom:2px solid var(--line)}.wx td{border:0}.wx td.dcell{grid-column:1/-1;padding-bottom:0}.wx td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute);font-weight:600}}
     </style>
+    <div class="card">
+      <div class="head"><h2>Banstatus – Ljunghusens GK</h2><a href="https://www.ljgk.se/banan/" style="color:var(--green2);font-weight:600">Öppna klubbens sida</a></div>
+      <div id="bs" class="bsgrid"><p class="empty">Hämtar banstatus…</p></div>
+      <p id="bsInfo" style="font-size:13px;color:var(--mute);margin:12px 0 0"></p>
+    </div>
     <div class="card">
       <div class="head"><h2>Väder i Ljunghusen – 7 dygn</h2><button id="wxReload">Uppdatera</button></div>
       <p id="wxInfo" style="font-size:14px;color:var(--mute);margin:0 0 12px">Hämtar prognoser…</p>
@@ -661,7 +672,12 @@ async function dmiDays(){const u=`https://api.open-meteo.com/v1/forecast?latitud
 const f1=v=>ok(v)?(Math.round(v*10)/10).toLocaleString('sv-SE'):'–';const f0=v=>ok(v)?Math.round(v):'–';
 function wxCells(o,src){if(!o)return `<td data-l="${src}" colspan="1"><span class="meta">Ingen prognos</span></td>`;
   return `<td data-l="${src}"><div class="sym">${esc(o.sym||'–')}</div><div class="t"><b>${f0(o.tmax)}°</b> / ${f0(o.tmin)}°</div><div class="meta">Vind ${f0(o.ws)} (${f0(o.gust)}) m/s · ${f1(o.pr)} mm</div></td>`}
-async function loadWeather(force){if(!force&&Date.now()-WX.at<30*60*1000&&$('#wx').innerHTML)return;WX.at=Date.now();
+async function loadStatus(){try{const r=await fetch('banstatus.json?t='+Date.now());if(!r.ok)throw new Error(r.status);const j=await r.json();
+    $('#bs').innerHTML=(j.sections||[]).map(s=>{const t=String(s.status||'');const cls=/stängd/i.test(t)?'closed':/öppen/i.test(t)?'open':'';
+      return `<div class="bs"><h3>${esc(s.title)}</h3><div class="st ${cls}">${esc(t||'Ingen uppgift')}</div>${(s.notes||[]).length?`<details><summary>Visa mer</summary><ul>${s.notes.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>`:''}</div>`}).join('')||'<p class="empty">Ingen banstatus hittades.</p>';
+    $('#bsInfo').textContent=j.changed?'Senast ändrad '+new Date(j.changed).toLocaleString('sv-SE',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'. Kontrolleras automatiskt var 30:e minut dagtid.':''}
+  catch(e){$('#bs').innerHTML='<p class="empty">Banstatus kunde inte hämtas just nu.</p>'}}
+async function loadWeather(force){loadStatus();if(!force&&Date.now()-WX.at<30*60*1000&&$('#wx').innerHTML)return;WX.at=Date.now();
   $('#wxInfo').textContent='Hämtar prognoser…';
   const [s,d]=await Promise.allSettled([smhiDays(),dmiDays()]);
   const start=new Date(),keys=[];for(let i=0;i<7;i++){const x=new Date(start.getTime()+i*864e5);keys.push(locDate(x))}
