@@ -1,0 +1,35 @@
+# Läser banstatus från ljgk.se/banan var 30:e minut dagtid och sparar den
+# i banstatus.json, som fliken "Väder & Banstatus" visar.
+name: Hämta banstatus
+
+on:
+  schedule:
+    - cron: "7,37 4-19 * * *"   # var 30:e minut ca 05–21 svensk tid
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: repo-write
+  cancel-in-progress: false
+
+jobs:
+  status:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install beautifulsoup4==4.12.3
+      - name: Hämta och spara
+        run: python scripts/banstatus.py
+      - name: Spara ändring
+        run: |
+          git config user.name "post-banstatus"
+          git config user.email "post-banstatus@users.noreply.github.com"
+          git add banstatus.json
+          git commit -m "Banstatus uppdaterad" || { echo "Ingen ändring att spara"; exit 0; }
+          git pull --rebase
+          git push
