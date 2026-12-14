@@ -1,5 +1,5 @@
 # Läser banstatus från ljgk.se/banan var 30:e minut dagtid och sparar den
-# i banstatus.json, som fliken "Väder & Banstatus" visar..
+# i banstatus.json, som fliken "Väder & Banstatus" visar.
 name: Hämta banstatus
 
 on:
