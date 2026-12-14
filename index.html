@@ -50,7 +50,7 @@ nav a[aria-current]{background:var(--bg);color:var(--ink)}
 <header>
   <div class="top">
     <div><h1>POST <span>Peninsula</span> other season tour</h1><p>Resultat, birdies och väder för hela gänget, på samma ställe.</p></div>
-    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><div style="display:flex;flex-direction:column;gap:2px"><select id="season" aria-label="Säsong"></select><small id="snote" style="color:#cfe3d7;font-size:12px" hidden>* Siffror finns ej i appen</small></div><span id="role" hidden></span><button id="logout" hidden style="min-height:36px;padding:0 12px;background:transparent;color:#fff;border-color:#2f6b51">Logga ut</button><div id="status"><i></i><span>Ansluter…</span></div></div>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><div style="display:flex;flex-direction:column;gap:2px"><select id="season" aria-label="Säsong"></select><small id="snote" style="color:#cfe3d7;font-size:12px" hidden>* Siffror finns ej i appen</small></div><span id="role" hidden></span><button id="pwBtn" hidden style="min-height:36px;padding:0 12px;background:transparent;color:#fff;border-color:#2f6b51">Byt lösenord</button><button id="logout" hidden style="min-height:36px;padding:0 12px;background:transparent;color:#fff;border-color:#2f6b51">Logga ut</button><div id="status"><i></i><span>Ansluter…</span></div></div>
   </div>
   <nav id="tabs">
     <a href="#stallning">Ställning</a><a href="#rundor">Rundor</a><a href="#birdies">Birdies &amp; HIO</a><a href="#spelare">Spelare</a><a href="#handicap">Handicap</a><a href="#final">Final</a><a href="#historik">All-time Records</a><a href="#behorighet" id="navAcc" hidden>Administration</a><a href="#om">Så är appen byggd</a><a href="#vader">Väder &amp; Banstatus</a>
@@ -702,7 +702,7 @@ const st=$('#status');
 function setStatus(cls,t){st.className=cls;st.querySelector('span').textContent=t}
 let chan=null;const pend={};
 function queue(col){clearTimeout(pend[col]);pend[col]=setTimeout(()=>reload(col),300)}
-function showAuth(on){document.body.classList.toggle('out',on);$('#authBox').hidden=!on;$('#logout').hidden=on;if(on){$('#role').hidden=true}}
+function showAuth(on){document.body.classList.toggle('out',on);$('#authBox').hidden=!on;$('#logout').hidden=on;$('#pwBtn').hidden=on;if(on){$('#role').hidden=true}}
 let starting=false;
 async function startData(){if(starting||live)return;starting=true;setStatus('','Hämtar data…');
   if(!chan)chan=sb.channel('post-app').on('postgres_changes',{event:'*',schema:'public'},p=>{const col=Object.keys(TB).find(k=>TB[k]===p.table);if(col)queue(col)}).subscribe();
@@ -729,6 +729,18 @@ $('#aForgot').addEventListener('click',async()=>{const email=$('#aEmail').value.
   const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
   aMsg(error?'Något gick fel: '+error.message:'Ett mejl med en länk för nytt lösenord är skickat.')});
 $('#logout').addEventListener('click',()=>sb.auth.signOut());
+$('#pwBtn').addEventListener('click',()=>{open(`<h3>Byt lösenord</h3><form id="pwf"><div class="grid">
+    <div class="wide"><label>Nytt lösenord (minst 8 tecken)<input type="password" id="pw1" autocomplete="new-password" minlength="8" required></label></div>
+    <div class="wide"><label>Upprepa nytt lösenord<input type="password" id="pw2" autocomplete="new-password" minlength="8" required></label></div>
+  </div><p id="pwMsg" style="margin:0 0 8px"></p><div class="acts"><div></div><div><button type="button" id="cx">Avbryt</button><button class="pri" id="pwSave">Spara nytt lösenord</button></div></div></form>`);
+  $('#cx').onclick=close;
+  $('#pwf').onsubmit=async e=>{e.preventDefault();const m=$('#pwMsg'),a=$('#pw1').value,b=$('#pw2').value;m.className='danger';
+    if(a.length<8){m.textContent='Lösenordet måste vara minst 8 tecken.';return}
+    if(a!==b){m.textContent='Lösenorden är inte likadana.';return}
+    $('#pwSave').disabled=true;m.className='';m.textContent='Sparar…';
+    const {error}=await sb.auth.updateUser({password:a});$('#pwSave').disabled=false;
+    if(error){m.className='danger';m.textContent=/same/i.test(error.message)?'Det nya lösenordet måste skilja sig från det gamla.':/reauth|nonce|recent/i.test(error.message)?'Av säkerhetsskäl behöver du logga ut och in igen innan du byter lösenord.':'Kunde inte byta lösenord: '+error.message;return}
+    m.textContent='Klart! Ditt lösenord är bytt.';setTimeout(close,1500)}});
 (async()=>{
   if(!window.supabase||SUPABASE_URL.startsWith('KLISTRA')){setStatus('err','Inte konfigurerad');note('Appen är inte kopplad till databasen än (Supabase-adress och nyckel saknas).');return}
   sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
