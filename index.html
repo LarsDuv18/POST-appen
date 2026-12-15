@@ -682,8 +682,11 @@ function showStatus(j,live){$('#bs').innerHTML=(j.sections||[]).map(s=>{const t=
   $('#bsInfo').textContent=live?'Hämtad direkt från klubbens sida '+tf(j.fetched)+'. Uppdateras varje gång du öppnar fliken.':(j.changed?'Klubbens sida gick inte att nå just nu – visar senast sparade status från '+tf(j.changed)+'.':'')}
 let bsBusy=false;
 async function loadStatus(){if(bsBusy)return;bsBusy=true;$('#bsInfo').textContent='Hämtar aktuell banstatus…';
-  try{if(!sb)throw new Error('ingen databas');const {data,error}=await sb.functions.invoke('banstatus');if(error||!data||data.error||!(data.sections||[]).length)throw new Error(error?.message||data?.error||'tomt svar');showStatus(data,true)}
-  catch(e){try{const r=await fetch('banstatus.json?t='+Date.now());if(!r.ok)throw 0;showStatus(await r.json(),false)}catch(_){$('#bs').innerHTML='<p class="empty">Banstatus kunde inte hämtas just nu.</p>';$('#bsInfo').textContent=''}}
+  let why='';
+  try{if(!sb)throw new Error('ingen databas');const {data,error}=await sb.functions.invoke('banstatus');
+    if(error){let d='';try{const c=error.context;d=c?(c.status+' '+(await c.text()).slice(0,140)):''}catch(_){}throw new Error((error.message||'fel')+(d?' – '+d:''))}
+    if(!data||data.error||!(data.sections||[]).length)throw new Error(data?.error||'tomt svar');showStatus(data,true)}
+  catch(e){why=String(e?.message||e);console.warn('banstatus',why);try{const r=await fetch('banstatus.json?t='+Date.now());if(!r.ok)throw 0;showStatus(await r.json(),false);$('#bsInfo').textContent+=' (Orsak: '+why+')'}catch(_){$('#bs').innerHTML='<p class="empty">Banstatus kunde inte hämtas just nu.</p>';$('#bsInfo').textContent=''}}
   finally{bsBusy=false}}
 async function loadWeather(force){loadStatus();if(!force&&Date.now()-WX.at<30*60*1000&&$('#wx').innerHTML)return;WX.at=Date.now();
   $('#wxInfo').textContent='Hämtar prognoser…';
