@@ -1,8 +1,40 @@
 <!DOCTYPE html>
 <html lang="sv">
 <head>
+<!DOCTYPE html>
+<html lang="sv">
+<head>
 apple-touch-icon
 https://larsduv18.github.io/POST-appen/icons/post-192.png
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>POST – säsongsappen</title>
+<meta name="description" content="En app för ett golfsällskaps säsongstävling, byggd från en Excelfil. Spelare underhålls, resultat registreras per runda med automatisk poängfördelning, birdies, eagles och hole-in-one loggas separat och väder sparas per speltillfälle. Data delas mellan alla som öppnar appen. Liknar ett scorekort och en enkel tävlingstabell.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: klubbhusets anslagstavla – sakligt, glatt, tydligt
+   IDEA: ett scorekort och en resultattavla för en vintertävling
+   PICTURE: ställningstabellen själv, stor och läsbar högst upp
+   COLOUR+TYPE: fairwaygrön botten, vitt kort, flaggul accent; Barlow Condensed + Inter
+   LAYOUT: grönt band med flikar, vita kort under, en kolumn på mobil */
+:root{color-scheme:light dark;--bg:light-dark(#f4f6f3,#0f1a15);--card:light-dark(#fff,#16241d);--ink:light-dark(#14211b,#e7efe9);--mute:light-dark(#5b6b62,#9db0a5);--line:light-dark(#dfe6e1,#27392f);--green:#1f4d3a;--green2:light-dark(#2f6b51,#4f9a77);--flag:#f2c230;--red:light-dark(#b3412e,#ff8a73)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Inter,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 16px;cursor:pointer}
+button.pri{background:var(--green2);color:#fff;border-color:transparent;font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--flag);outline-offset:2px}
+input,select,textarea{min-height:44px;width:100%;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg)}
+label{display:block;font-size:13px;color:var(--mute);font-weight:500}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>POST – säsongsappen</title>
