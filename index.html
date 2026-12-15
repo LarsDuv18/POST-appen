@@ -624,7 +624,7 @@ function eventDialog(){
     <div><label>Runda<select name="round">${rs.map(r=>`<option value="${esc(r.id)}">${esc(dlabel(r.date))} ${esc(r.course||'')}</option>`).join('')}</select></label></div>
     <div><label>Spelare<select name="player">${S.players.filter(p=>p.active!==false).map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select></label></div>
     <div><label>Typ<select name="type" id="et">${Object.entries(TYPES).map(([k,v])=>`<option value="${k}">${v}${PTS[k]?' ('+PTS[k]+' p)':''}</option>`).join('')}</select></label></div>
-    <div id="cw"><label>Antal<input name="count" id="ec" type="number" min="0" max="18" step="1" value="1" inputmode="numeric"></label></div>
+    <div id="cw"><label>Antal<input name="count" id="ec" type="number" min="0" max="18" step="1" value="0" inputmode="numeric"></label></div>
     <div><label>Hål<input name="hole" placeholder="t.ex. 4, 11"></label></div>
     <div id="bp" hidden><label>Bonuspoäng<input name="points" inputmode="decimal" placeholder="t.ex. 5 för nearest pin"></label></div>
     <div class="wide"><label>Notering<input name="note" placeholder="t.ex. järn 7, 145 m"></label></div>
