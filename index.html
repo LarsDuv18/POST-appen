@@ -622,20 +622,23 @@ function eventDialog(){
   if(!rs.length){note('Registrera en runda först, så kan du koppla birdies och HIO till den.');return}
   open(`<h3>Registrera birdies, eagles eller HIO</h3><form id="ef"><div class="grid">
     <div><label>Runda<select name="round">${rs.map(r=>`<option value="${esc(r.id)}">${esc(dlabel(r.date))} ${esc(r.course||'')}</option>`).join('')}</select></label></div>
-    <div><label>Spelare<select name="player">${S.players.filter(p=>p.active!==false).map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select></label></div>
-    <div><label>Typ<select name="type" id="et">${Object.entries(TYPES).map(([k,v])=>`<option value="${k}">${v}${PTS[k]?' ('+PTS[k]+' p)':''}</option>`).join('')}</select></label></div>
+    <div><label>Spelare<select name="player" id="epl"><option value="" selected>– Välj spelare –</option>${S.players.filter(p=>p.active!==false).map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select></label></div>
+    <div><label>Typ<select name="type" id="et"><option value="" selected>– Välj typ –</option>${Object.entries(TYPES).map(([k,v])=>`<option value="${k}">${v}${PTS[k]?' ('+PTS[k]+' p)':''}</option>`).join('')}</select></label></div>
     <div id="cw"><label>Antal<input name="count" id="ec" type="number" min="0" max="18" step="1" value="0" inputmode="numeric"></label></div>
     <div><label>Hål<input name="hole" placeholder="t.ex. 4, 11"></label></div>
     <div id="bp" hidden><label>Bonuspoäng<input name="points" inputmode="decimal" placeholder="t.ex. 5 för nearest pin"></label></div>
     <div class="wide"><label>Notering<input name="note" placeholder="t.ex. järn 7, 145 m"></label></div>
   </div><p id="ep" style="margin:0 0 8px;font-weight:600"></p><p id="ee" class="danger" style="margin:0 0 8px" hidden></p><div class="acts"><div></div><div><button type="button" id="cx">Avbryt</button><button class="pri">Spara</button></div></div></form>`);
   $('#cx').onclick=close;
-  const prev=()=>{const t=$('#et').value,c=n($('#ec').value);$('#bp').hidden=t!=='bonus';$('#cw').hidden=t==='bonus';
-    $('#ep').textContent=t==='bonus'?'':`${c} × ${PTS[t]} p = ${fmt(c*PTS[t])} poäng`};
+  const prev=()=>{const t=$('#et').value,c=n($('#ec').value);$('#bp').hidden=t!=='bonus';$('#cw').hidden=t==='bonus';$('#ee').hidden=true;
+    $('#ep').textContent=t&&t!=='bonus'?`${c} × ${PTS[t]} p = ${fmt(c*PTS[t])} poäng`:''};
   $('#ef').addEventListener('input',prev);$('#et').onchange=prev;prev();
   $('#ef').onsubmit=async e=>{e.preventDefault();if(!guard())return;const d=new FormData(e.target);
     const type=d.get('type'),count=Math.round(n(d.get('count')));
-    if(type!=='bonus'&&count<1){const ee=$('#ee');ee.hidden=false;ee.textContent='Ange antal (minst 1) innan du sparar.';$('#ec').focus();return}
+    const ee=$('#ee'),bad=(t,el)=>{ee.hidden=false;ee.textContent=t;$(el).focus()};
+    if(!d.get('player'))return bad('Välj spelare innan du sparar.','#epl');
+    if(!type)return bad('Välj typ (birdie, eagle, HIO, albatross eller bonus) innan du sparar.','#et');
+    if(type!=='bonus'&&count<1)return bad('Ange antal (minst 1) innan du sparar.','#ec');
     const eid='e-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
     await save('events',eid,{id:eid,round:d.get('round'),player:d.get('player'),type,count:type==='bonus'?1:count,hole:d.get('hole').trim(),points:type==='bonus'?n(d.get('points')):0,note:d.get('note').trim()});close()};
 }
