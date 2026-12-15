@@ -676,11 +676,15 @@ async function dmiDays(){const u=`https://api.open-meteo.com/v1/forecast?latitud
 const f1=v=>ok(v)?(Math.round(v*10)/10).toLocaleString('sv-SE'):'–';const f0=v=>ok(v)?Math.round(v):'–';
 function wxCells(o,src){if(!o)return `<td data-l="${src}" colspan="1"><span class="meta">Ingen prognos</span></td>`;
   return `<td data-l="${src}"><div class="sym">${esc(o.sym||'–')}</div><div class="t"><b>${f0(o.tmax)}°</b> / ${f0(o.tmin)}°</div><div class="meta">Vind ${f0(o.ws)} (${f0(o.gust)}) m/s · ${f1(o.pr)} mm</div></td>`}
-async function loadStatus(){try{const r=await fetch('banstatus.json?t='+Date.now());if(!r.ok)throw new Error(r.status);const j=await r.json();
-    $('#bs').innerHTML=(j.sections||[]).map(s=>{const t=String(s.status||'');const cls=/stängd/i.test(t)?'closed':/öppen/i.test(t)?'open':'';
-      return `<div class="bs"><h3>${esc(s.title)}</h3><div class="st ${cls}">${esc(t||'Ingen uppgift')}</div>${(s.notes||[]).length?`<details><summary>Visa mer</summary><ul>${s.notes.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>`:''}</div>`}).join('')||'<p class="empty">Ingen banstatus hittades.</p>';
-    $('#bsInfo').textContent=j.changed?'Senast ändrad '+new Date(j.changed).toLocaleString('sv-SE',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'. Kontrolleras automatiskt var 30:e minut dagtid.':''}
-  catch(e){$('#bs').innerHTML='<p class="empty">Banstatus kunde inte hämtas just nu.</p>'}}
+function showStatus(j,live){$('#bs').innerHTML=(j.sections||[]).map(s=>{const t=String(s.status||'');const cls=/stängd/i.test(t)?'closed':/öppen/i.test(t)?'open':'';
+    return `<div class="bs"><h3>${esc(s.title)}</h3><div class="st ${cls}">${esc(t||'Ingen uppgift')}</div>${(s.notes||[]).length?`<details><summary>Visa mer</summary><ul>${s.notes.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>`:''}</div>`}).join('')||'<p class="empty">Ingen banstatus hittades.</p>';
+  const tf=d=>new Date(d).toLocaleString('sv-SE',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+  $('#bsInfo').textContent=live?'Hämtad direkt från klubbens sida '+tf(j.fetched)+'. Uppdateras varje gång du öppnar fliken.':(j.changed?'Klubbens sida gick inte att nå just nu – visar senast sparade status från '+tf(j.changed)+'.':'')}
+let bsBusy=false;
+async function loadStatus(){if(bsBusy)return;bsBusy=true;$('#bsInfo').textContent='Hämtar aktuell banstatus…';
+  try{if(!sb)throw new Error('ingen databas');const {data,error}=await sb.functions.invoke('banstatus');if(error||!data||data.error||!(data.sections||[]).length)throw new Error(error?.message||data?.error||'tomt svar');showStatus(data,true)}
+  catch(e){try{const r=await fetch('banstatus.json?t='+Date.now());if(!r.ok)throw 0;showStatus(await r.json(),false)}catch(_){$('#bs').innerHTML='<p class="empty">Banstatus kunde inte hämtas just nu.</p>';$('#bsInfo').textContent=''}}
+  finally{bsBusy=false}}
 async function loadWeather(force){loadStatus();if(!force&&Date.now()-WX.at<30*60*1000&&$('#wx').innerHTML)return;WX.at=Date.now();
   $('#wxInfo').textContent='Hämtar prognoser…';
   const [s,d]=await Promise.allSettled([smhiDays(),dmiDays()]);
@@ -692,6 +696,7 @@ async function loadWeather(force){loadStatus();if(!force&&Date.now()-WX.at<30*60
   const ref=s.status==='fulfilled'&&s.value.ref?' SMHI-prognosen gjordes '+new Date(s.value.ref).toLocaleString('sv-SE',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'.':'';
   $('#wxInfo').textContent=(msg.join(' ')||'Prognos för golfbanan i Ljunghusen, hämtad '+new Date().toLocaleTimeString('sv-SE',{hour:'2-digit',minute:'2-digit'})+'.')+ref}
 $('#wxReload').addEventListener('click',()=>loadWeather(true));
+document.querySelector('#tabs a[href="#vader"]').addEventListener('click',()=>{if(location.hash==='#vader')loadStatus()});
 const views=['stallning','rundor','birdies','spelare','handicap','final','historik','behorighet','om','vader'];
 function route(){const v=views.includes(location.hash.slice(1))?location.hash.slice(1):'stallning';if(v==='vader')loadWeather();
   document.querySelectorAll('section[data-view]').forEach(s=>s.classList.toggle('on',s.dataset.view===v));
@@ -713,7 +718,7 @@ async function startData(){if(starting||live)return;starting=true;setStatus('','
   await reload('members');
   if(myRole==='vantar'){starting=false;note('Ditt konto väntar på att administratören ger dig behörighet. Prova igen senare.');setStatus('ok','Inloggad');return}
   await Promise.all(['players','rounds','scores','events','config','settings'].map(reload));
-  live=true;starting=false;setStatus('ok','Inloggad · uppdateras live');note('')}
+  live=true;starting=false;setStatus('ok','Inloggad · uppdateras live');note('');if(location.hash==='#vader')loadStatus()}
 async function handleSession(session){
   if(!session){meId=null;db=null;live=false;starting=false;myRole='';S.players=[];S.members=[];S.config=[];S.settings=[];RAW.rounds=[];RAW.scores=[];RAW.events=[];merge();
     if(chan){sb.removeChannel(chan);chan=null}showAuth(true);setStatus('','Inte inloggad');render();return}
