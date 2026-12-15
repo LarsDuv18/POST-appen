@@ -594,6 +594,7 @@ function roundDialog(id){
     <div class="acts"><div>${id?'<button type="button" class="danger" id="rdel" data-label="Ta bort runda">Ta bort runda</button>':''}</div><div><button type="button" id="cx">Avbryt</button><button class="pri">Spara runda</button></div></div></form>`);
   const f=$('#rf');
   $('#cs').onchange=e=>{const o=e.target.value==='__other';$('#co').hidden=!o;if(o)$('#co').focus()};
+  f.querySelector('[name=loop]').addEventListener('change',e=>{const hv=['1-9','10-18','19-27'].includes(e.target.value)?'9':'18';f.querySelector('[name=holes]').value=hv;f.querySelectorAll('.hl').forEach(i=>i.placeholder=hv)});
   const calc=()=>{const rows=[...f.querySelectorAll('tr[data-p]')].map(tr=>({tr,on:tr.querySelector('[type=checkbox]').checked,res:n(tr.querySelector('.res').value)}));
     const pl=rows.filter(x=>x.on&&x.res>0).sort((a,b)=>a.res-b.res),k=pl.length;
     rows.forEach(x=>x.tr.querySelector('.pts').textContent='–');
