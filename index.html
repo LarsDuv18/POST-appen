@@ -83,6 +83,9 @@ td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}
 .fig{position:relative}.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .sw{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:8px}
 .up{color:var(--red)}.down{color:var(--green2);font-weight:600}
+.tgl{display:flex;align-items:center;gap:12px;margin:0 0 18px;font-size:17px;color:var(--ink);cursor:pointer;min-height:44px}.tgl input{position:absolute;opacity:0;width:1px;height:1px}
+.tgl .sl{width:52px;height:30px;border-radius:99px;background:var(--line);position:relative;flex:none;transition:background .2s}.tgl .sl::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:left .2s}
+.tgl input:checked+.sl{background:var(--green2)}.tgl input:checked+.sl::after{left:25px}.tgl input:focus-visible+.sl{outline:3px solid var(--flag);outline-offset:2px}.tgl input:disabled+.sl{opacity:.5}
 .aw{display:grid;grid-template-columns:minmax(0,1fr) 4em minmax(140px,220px);gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 .tag{display:inline-block;font-size:13px;padding:2px 8px;border-radius:99px;background:light-dark(#e7f1eb,#21382c);margin:2px 4px 2px 0;white-space:nowrap}
 .tag.hio{background:var(--flag);color:#14211b;font-weight:600}
@@ -349,15 +352,15 @@ function evPts(e){return e.type==='bonus'?n(e.points):(PTS[e.type]||0)*cnt(e)}
 
 function table(){
   const rs=sRounds(),ids=new Set(rs.map(r=>r.id));
-  const rows=S.players.map(p=>({p,rp:0,res:0,holes:0,played:0,b:0,e:0,h:0,ex:0,fin:0}));
+  const rows=S.players.map(p=>({p,rp:0,res:0,holes:0,played:0,b:0,e:0,h:0,ex:0,fin:0,fin0:0}));
   const by=Object.fromEntries(rows.map(r=>[r.p.id,r]));
   rs.forEach(r=>{const pts=roundPoints(r.id);Object.entries(pts).forEach(([id,v])=>{if(by[id])by[id].rp+=v})});
   S.scores.filter(s=>ids.has(s.round)&&n(s.result)>0).forEach(s=>{const r=by[s.player];if(r){r.res+=n(s.result);r.holes+=n(s.holes);r.played++}});
   S.events.filter(e=>ids.has(e.round)).forEach(e=>{const r=by[e.player];if(!r)return;r.ex+=evPts(e);if(e.type==='birdie')r.b+=cnt(e);if(e.type==='eagle')r.e+=cnt(e);if(e.type==='hio'||e.type==='albatross')r.h+=cnt(e)});
   const fin=S.config.find(c=>c.id==='final-'+season);
-  if(fin&&ids.has(fin.round)){AW.forEach(a=>{const pid=fin.awards?.[a.k];if(by[pid])by[pid].fin+=a.p});
-    S.events.filter(e=>e.round===fin.round&&FX[e.type]).forEach(e=>{if(by[e.player])by[e.player].fin+=FX[e.type]*cnt(e)})}
-  rows.forEach(r=>r.tot=r.rp+r.ex+r.fin);
+  if(fin&&ids.has(fin.round)){AW.forEach(a=>{const pid=fin.awards?.[a.k];if(by[pid])by[pid].fin0+=a.p});
+    S.events.filter(e=>e.round===fin.round&&FX[e.type]).forEach(e=>{if(by[e.player])by[e.player].fin0+=FX[e.type]*cnt(e)})}
+  const finOn=!!(fin&&fin.count);rows.forEach(r=>{r.fin=finOn?r.fin0:0;r.tot=r.rp+r.ex+r.fin});
   return rows.filter(r=>r.p.active!==false||r.played).sort((a,b)=>b.tot-a.tot||b.rp-a.rp);
 }
 
@@ -433,11 +436,11 @@ function render(){
     return `<tr><td>${esc(p.name)}</td><td class="num">${s==null?'–':fmt(s)}</td><td class="num">${m==null?'–':fmt(m)}</td><td class="num">${e==null?'–':fmt(e)}</td><td class="num ${d==null?'':d<0?'down':d>0?'up':''}">${d==null?'–':(d>0?'+':'')+fmt(d)}</td><td><button data-edit-player="${esc(p.id)}">Ändra</button></td></tr>`}).join('');
   const fin=S.config.find(c=>c.id==='final-'+season)||{};
   const act=S.players.filter(p=>p.active!==false).sort((a,b)=>a.name.localeCompare(b.name,'sv'));
-  const finT=t.filter(r=>r.fin).sort((a,b)=>b.fin-a.fin);
-  $('#finalbox').innerHTML=`<div style="max-width:420px;margin-bottom:16px"><label>Finalrunda<select id="finRound" data-w><option value="">– Välj runda –</option>${rs.filter(r=>!r.ro).slice().reverse().map(r=>`<option value="${esc(r.id)}" ${r.id===fin.round?'selected':''}>${esc(dlabel(r.date))} ${esc(r.course||'')}</option>`).join('')}</select></label></div>
+  const finT=t.filter(r=>r.fin0).sort((a,b)=>b.fin0-a.fin0);const finOn=!!fin.count;
+  $('#finalbox').innerHTML=`<label class="tgl"><input type="checkbox" id="finCount" data-w ${finOn?'checked':''}><span class="sl" aria-hidden="true"></span><span>Räkna finalpoäng: <b>${finOn?'Ja':'Nej'}</b></span></label><div style="max-width:420px;margin-bottom:16px"><label>Finalrunda<select id="finRound" data-w><option value="">– Välj runda –</option>${rs.filter(r=>!r.ro).slice().reverse().map(r=>`<option value="${esc(r.id)}" ${r.id===fin.round?'selected':''}>${esc(dlabel(r.date))} ${esc(r.course||'')}</option>`).join('')}</select></label></div>
     ${fin.round?`${AW.map(a=>`<div class="aw"><span>${a.l}</span><span class="num">${a.p} p</span><select data-aw="${a.k}" data-w aria-label="${a.l}"><option value="">–</option>${act.map(p=>`<option value="${esc(p.id)}" ${fin.awards?.[a.k]===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></div>`).join('')}
     <p style="font-size:14px;color:var(--mute)">Extrapoäng på finalen räknas automatiskt från birdie-registreringen för finalrundan: birdie +10 · eagle +20 · albatross +60 · HIO +40 per styck, utöver de vanliga poängen.</p>
-    <h3 style="font-size:24px;margin:18px 0 8px">Finalpoäng</h3>${finT.length?`<table class="stack"><tr><th>Spelare</th><th class="num">Poäng</th></tr>${finT.map(r=>`<tr><td>${esc(r.p.name)}</td><td class="num big">${fmt(r.fin)}</td></tr>`).join('')}</table>`:'<p class="empty">Inga finalpoäng än.</p>'}`
+    <h3 style="font-size:24px;margin:18px 0 8px">Finalpoäng</h3><p style="font-size:14px;margin:0 0 8px;font-weight:600" class="${finOn?'':'danger'}">${finOn?'Räknas in i ställningen.':'Räknas inte in i ställningen – slå på reglaget ovan när finalen ska räknas.'}</p>${finT.length?`<table class="stack"><tr><th>Spelare</th><th class="num">Poäng</th></tr>${finT.map(r=>`<tr><td>${esc(r.p.name)}</td><td class="num big">${fmt(r.fin0)}</td></tr>`).join('')}</table>`:'<p class="empty">Inga finalpoäng än.</p>'}`
     :'<p class="empty">Välj vilken runda som är säsongens final för att registrera nearest pin och longest drive.</p>'}`;
   document.querySelectorAll('[data-w]').forEach(el=>el.disabled=!canWrite);
   $('#players').innerHTML=`<tr><th>Färg</th><th>Namn</th><th>Golf-id</th><th class="num">Hcp start</th><th class="num">Hcp mitt</th><th class="num">Hcp slut</th><th>Status</th><th></th></tr>`+(S.players.filter(p=>pFilter==='alla'||(pFilter==='aktiv')===(p.active!==false)).length?S.players.filter(p=>pFilter==='alla'||(pFilter==='aktiv')===(p.active!==false)).slice().sort((a,b)=>a.name.localeCompare(b.name,'sv')).map(p=>`<tr><td><span class="sw" style="background:${esc(pcol(p.id))}"></span></td><td>${esc(p.name)}</td><td>${esc(p.golfid||'')}</td><td class="num">${esc(p.hcpStart??'')}</td><td class="num">${esc(p.hcpMid??'')}</td><td class="num">${esc(p.hcpEnd??'')}</td><td>${p.active===false?'Vilande':'Aktiv'}</td><td><button data-edit-player="${esc(p.id)}">Ändra</button></td></tr>`).join(''):`<tr><td colspan="8" class="empty">Inga spelare med vald status.</td></tr>`);
@@ -481,15 +484,15 @@ $('#pf2').addEventListener('submit',async e=>{e.preventDefault();const msg=$('#p
   const v=$('#pSeason').value.trim(),m=v.match(/^(\d{4})-(\d{2})$/);
   if(!m||(+m[1]+1)%100!==+m[2]){msg.textContent='Ange säsongen som t.ex. 2026-27 (andra året ska vara året efter).';msg.className='danger';return}
   try{await save('settings','params',{id:'params',activeSeason:v});seasonPicked=false;msg.className='';msg.textContent='Sparat. Aktiv säsong är nu '+v+'.';render()}catch(err){msg.className='danger';msg.textContent='Kunde inte spara: '+(err?.message||err)}});
-document.addEventListener('change',async e=>{const el=e.target;if(el.id!=='finRound'&&!el.dataset.aw)return;if(!guard())return;
-  const id='final-'+season,cur=S.config.find(c=>c.id===id)||{id,round:'',awards:{}};const next={id,round:cur.round||'',awards:{...(cur.awards||{})}};
-  if(el.id==='finRound'){next.round=el.value;if(el.value!==cur.round)next.awards={}}else next.awards[el.dataset.aw]=el.value;
+document.addEventListener('change',async e=>{const el=e.target;if(el.id!=='finRound'&&el.id!=='finCount'&&!el.dataset.aw)return;if(!guard())return;
+  const id='final-'+season,cur=S.config.find(c=>c.id===id)||{id,round:'',awards:{}};const next={id,round:cur.round||'',awards:{...(cur.awards||{})},count:!!cur.count};
+  if(el.id==='finCount'){next.count=el.checked}else if(el.id==='finRound'){next.round=el.value;if(el.value!==cur.round)next.awards={}}else next.awards[el.dataset.aw]=el.value;
   try{await save('config',id,next)}catch(err){note('Kunde inte spara: '+(err?.message||err))}});
 document.addEventListener('change',async e=>{const s=e.target.closest('[data-mrole],[data-mplayer]');if(!s||!isAdmin||!sb)return;
   s.disabled=true;try{const id=s.dataset.mrole||s.dataset.mplayer;const patch=s.dataset.mrole?{role:s.value}:{player_id:s.value||null};
     const {error}=await sb.from('members').update(patch).eq('user_id',id);if(error)throw error;await reload('members')}catch(err){note('Kunde inte spara: '+(err?.message||err))}s.disabled=false});
 
-function curveData(){const rs=sRounds();const fin=S.config.find(c=>c.id==='final-'+season);
+function curveData(){const rs=sRounds();const fin0=S.config.find(c=>c.id==='final-'+season);const fin=fin0&&fin0.count?fin0:null;
   const pids=[...new Set(S.scores.filter(s=>rs.some(r=>r.id===s.round)&&n(s.result)>0).map(s=>s.player))];
   const cum=Object.fromEntries(pids.map(id=>[id,0]));const series=Object.fromEntries(pids.map(id=>[id,[]]));
   rs.forEach(r=>{const pts=roundPoints(r.id);Object.entries(pts).forEach(([id,v])=>{if(id in cum)cum[id]+=v});
@@ -528,13 +531,13 @@ function toRow(col,id,o){switch(col){
   case 'rounds':return {id,date:o.date,course:o.course||'',holes:o.holes||null,loop:o.loop||'',weather:o.weather||'',temp:String(o.temp??''),wind:String(o.wind??''),greens:o.greens||'',breakfast:o.breakfast||'',note:o.note||''};
   case 'scores':return {id,round_id:o.round,player_id:o.player,result:n(o.result),holes:n(o.holes)||null};
   case 'events':return {id,round_id:o.round,player_id:o.player,type:o.type,count:o.count||1,hole:o.hole||'',points:n(o.points),note:o.note||''};
-  case 'config':return {season:String(id).replace(/^final-/,''),round_id:o.round||null,awards:o.awards||{}};
+  case 'config':return {season:String(id).replace(/^final-/,''),round_id:o.round||null,awards:o.awards||{},count_points:!!o.count};
   case 'settings':return {key:'activeSeason',value:o.activeSeason}}}
 const FROM={players:r=>({id:r.id,name:r.name,golfid:r.golfid,hcpStart:r.hcp_start,hcpMid:r.hcp_mid,hcpEnd:r.hcp_end,color:r.color,active:r.active}),
   rounds:r=>({id:r.id,date:r.date,course:r.course,holes:r.holes,loop:r.loop,weather:r.weather,temp:r.temp,wind:r.wind,greens:r.greens,breakfast:r.breakfast,note:r.note}),
   scores:r=>({id:r.id,round:r.round_id,player:r.player_id,result:r.result,holes:r.holes}),
   events:r=>({id:r.id,round:r.round_id,player:r.player_id,type:r.type,count:r.count,hole:r.hole,points:r.points,note:r.note}),
-  config:r=>({id:'final-'+r.season,round:r.round_id||'',awards:r.awards||{}}),
+  config:r=>({id:'final-'+r.season,round:r.round_id||'',awards:r.awards||{},count:!!r.count_points}),
   settings:r=>r.key==='activeSeason'?{id:'params',activeSeason:r.value}:null,
   members:r=>r};
 async function save(col,id,obj){const {error}=await sb.from(TB[col]).upsert(toRow(col,id,obj));if(error)throw error;await reload(col)}
