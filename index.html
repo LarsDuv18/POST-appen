@@ -204,49 +204,51 @@ body.out main>section,body.out nav,body.out #season,body.out #snote{display:none
   </section>
 
   <section data-view="om">
-    <div class="card" style="max-width:820px">
+    <div class="card" style="max-width:860px">
       <h2 style="font-size:32px;margin-bottom:12px">Så är appen byggd</h2>
-      <p>Appen är <b>en HTML-fil</b> med tre delar: HTML (strukturen), CSS (utseendet) och JavaScript (logiken), plus filen <code>history.json</code> med äldre säsonger. Sidan ligger gratis på GitHub Pages och datan i en gratis Supabase-databas (Postgres).</p>
+      <p>Appen är <b>en HTML-fil</b> med HTML (struktur), CSS (utseende) och JavaScript (logik), plus filen <code>history.json</code> med äldre säsonger. Sidan ligger gratis på <b>GitHub Pages</b> och all data i en gratis <b>Supabase</b>-databas (Postgres). Allt som registreras syns direkt hos alla som är inloggade.</p>
 
       <h3 style="font-size:24px;margin:20px 0 8px">Flikarna</h3>
       <table class="stack" style="margin:0 0 12px">
         <tr><th>Flik</th><th>Innehåll</th></tr>
-        <tr><td>Ställning</td><td>Nyckeltal, ställningstabell, kurvdiagram över ackumulerade poäng per runda och stapeldiagram över P/H (tre decimaler).</td></tr>
-        <tr><td>Rundor</td><td>Speltillfällen med bana (scrollbar lista med Skånes banor), hål, slinga, väder, frukostansvarig, kommentar och resultat med automatisk poäng.</td></tr>
-        <tr><td>Birdies &amp; HIO</td><td>Separat registrering med antal (förval 1), placering i birdie-ligan och logg.</td></tr>
+        <tr><td>Ställning</td><td>Nyckeltal, ställningstabell, kurvdiagram över ackumulerade poäng per runda (en färg per spelare) och stapeldiagram över P/H med tre decimaler.</td></tr>
+        <tr><td>Rundor</td><td>Speltillfällen med datum, bana (scrollbar lista med Skånes banor, Ljunghusen, Falsterbo och Flommen överst), slinga, antal hål, väder, frukostansvarig, kommentar och resultat med automatisk poäng. Väljer man slingan 1-9, 10-18 eller 19-27 föreslås 9 hål, annars 18.</td></tr>
+        <tr><td>Birdies &amp; HIO</td><td>Separat registrering. Spelare och typ är tomma från början och måste väljas, och antal (förvalt 0) måste vara minst 1. Placering i birdie-ligan och en logg.</td></tr>
         <tr><td>Spelare</td><td>Namn, golf-id, hcp, färg i diagrammen och status, med filter Alla/Aktiv/Vilande.</td></tr>
         <tr><td>Handicap</td><td>Hcp start, mitt och slut med förändring.</td></tr>
-        <tr><td>Final</td><td>Finalrunda, nearest pin, longest drive och finalens extrapoäng.</td></tr>
-        <tr><td>All-time Records</td><td>Titlar per spelare, year by year från 2003-04 och staplat diagram med skala.</td></tr>
-        <tr><td>Administration</td><td>Säkerhetskopia till Excel, parametrar (aktiv säsong) och behörigheter. Syns bara för administratören.</td></tr>
+        <tr><td>Final</td><td>Reglaget <b>Räkna finalpoäng Ja/Nej</b>, finalrunda, nearest pin och longest drive. Finalpoängen läggs bara till i ställningen när reglaget står på Ja.</td></tr>
+        <tr><td>All-time Records</td><td>Titles by Player, Year by year från 2003-04 och ett staplat diagram med skala.</td></tr>
+        <tr><td>Väder &amp; Banstatus</td><td>Banstatus för Ljunghusens GK, hämtad direkt från klubbens sida varje gång fliken öppnas, och en 7-dygnsprognos för Ljunghusen från SMHI och DMI.</td></tr>
+        <tr><td>Administration</td><td>Säkerhetskopia till Excel, parametrar (aktiv säsong) och behörigheter för alla konton. Syns bara för administratören.</td></tr>
       </table>
 
       <h3 style="font-size:24px;margin:20px 0 8px">Datan</h3>
-      <p>Excelns kalkylblad är ersatt av <b>tabeller</b> i databasen:</p>
       <table class="stack" style="margin:0 0 12px">
-        <tr><th>Samling</th><th>Innehåll</th></tr>
+        <tr><th>Tabell</th><th>Innehåll</th></tr>
         <tr><td><code>players</code></td><td>namn, golf-id, hcp start/mitt/slut, färg, aktiv/vilande</td></tr>
         <tr><td><code>rounds</code></td><td>datum, bana, hål, slinga, temperatur, vind, väder, greener, frukostansvarig, kommentar</td></tr>
         <tr><td><code>scores</code></td><td>runda, spelare, resultat, hål</td></tr>
         <tr><td><code>events</code></td><td>runda, spelare, typ (birdie, eagle, HIO, albatross, bonus), antal, hål, bonuspoäng, notering</td></tr>
-        <tr><td><code>finals</code></td><td>finaldagen per säsong: finalrunda och vinnare av nearest pin och longest drive</td></tr>
-        <tr><td><code>settings</code></td><td>parametrar, t.ex. aktiv säsong (bara administratören skriver)</td></tr>
+        <tr><td><code>finals</code></td><td>per säsong: finalrunda, vinnare av nearest pin och longest drive, och om finalpoäng ska räknas</td></tr>
+        <tr><td><code>settings</code></td><td>parametrar, t.ex. aktiv säsong</td></tr>
         <tr><td><code>members</code></td><td>ett konto per person: e-post, kopplad spelare och roll</td></tr>
         <tr><td><code>history.json</code></td><td>säsongerna 2015-16 till 2025-26 från Excel, skrivskyddade och märkta "Från Excel"</td></tr>
       </table>
 
       <h3 style="font-size:24px;margin:20px 0 8px">Poängen</h3>
-      <p><b>Poängen räknas ut, de sparas inte.</b> Med n spelare får platserna 1, 2 … n−1 poäng och vinnaren n+1; lika resultat delar på poängen (därför 2,5 och 4,5). Birdie ger 1, eagle 5, HIO 25 och albatross 50 poäng gånger antalet. På finalen tillkommer nearest pin 5, longest drive 10 och extra birdie +10, eagle +20, HIO +40, albatross +60. Ändrar någon ett resultat räknas allt om direkt hos alla.</p>
-      <p>För de importerade säsongerna används rundpoängen som stod i Excel, eftersom reglerna har skiftat genom åren. En rad "Justering enligt Excel" ser till att slutsumman blir exakt som i Excel, t.ex. när de sämsta rundorna räknades bort. 2014-15 och äldre är markerade med * i säsongsväljaren – där finns bara vinnarna.</p>
+      <p><b>Poängen räknas ut, de sparas inte.</b> Med n spelare får platserna 1, 2 … n−1 poäng och vinnaren n+1; lika resultat delar på poängen. Birdie ger 1, eagle 5, HIO 25 och albatross 50 poäng gånger antalet. På finalen tillkommer – när reglaget står på Ja – nearest pin 5, longest drive 10 och extra birdie +10, eagle +20, HIO +40 och albatross +60. För importerade säsonger används rundpoängen som stod i Excel, och en rad "Justering enligt Excel" ser till att slutsumman stämmer. 2014-15 och äldre är markerade med * i säsongsväljaren – där finns bara vinnarna.</p>
+
+      <h3 style="font-size:24px;margin:20px 0 8px">Inloggning och behörigheter</h3>
+      <p>Var och en skapar ett konto med e-post och lösenord och kan själv byta lösenord med knappen <b>Byt lösenord</b> uppe till höger. Ett nytt konto har rollen <b>Väntar</b> och ser ingenting förrän administratören har gett det en roll och kopplat det till rätt spelare under Administration. <b>Administratör</b> kan göra allt. <b>Sekreterare</b> kan registrera, ändra och ta bort spelare, rundor, birdies och finalval. <b>Läsare</b> ser allt men kan inte ändra. Reglerna ligger i själva databasen (Row Level Security), så de gäller även om någon försöker gå runt sidan.</p>
 
       <h3 style="font-size:24px;margin:20px 0 8px">Säsonger</h3>
-      <p>Administratören anger <b>aktiv säsong</b> under Parametrar. Alla som öppnar appen ser den först; den som väljer ett äldre år i listan uppe till höger gör det bara för sin egen vy.</p>
+      <p>Administratören anger <b>aktiv säsong</b> under Parametrar. Alla ser den först; den som väljer ett äldre år i listan uppe till höger gör det bara för sin egen vy.</p>
 
-      <h3 style="font-size:24px;margin:20px 0 8px">Behörigheter</h3>
-      <p>Var och en loggar in med e-post och lösenord. Ett nytt konto har rollen <b>Väntar</b> och ser ingenting förrän administratören har godkänt det. <b>Administratör</b> kan göra allt, även ge roller och ändra parametrar. <b>Sekreterare</b> kan registrera, ändra och ta bort spelare, rundor, birdies och finalval. <b>Läsare</b> ser allt men får inga knappar för att ändra. Reglerna ligger i själva databasen (Row Level Security), så de gäller även om någon försöker gå runt sidan.</p>
+      <h3 style="font-size:24px;margin:20px 0 8px">Väder och banstatus</h3>
+      <p>Banstatusen hämtas av databasen (Supabase-tillägget <code>http</code>) från ljgk.se/banan varje gång fliken öppnas, och appen plockar ut status och anteckningar per bana. Går sidan inte att nå visas senast sparade status med orsaken. Prognosen hämtas från SMHI:s öppna data och från DMI:s modell via Open-Meteo (DMI de första ~2,5 dygnen, därefter ECMWF) och sparas en halvtimme i taget.</p>
 
-      <h3 style="font-size:24px;margin:20px 0 8px">Lagring och säkerhetskopia</h3>
-      <p>Sidan lyssnar på ändringar i databasen (Supabase Realtime), så när någon sparar syns det på allas skärmar utan omladdning. Under Administration kan all data laddas ner som en Excelfil med en flik per del – gör det regelbundet och spara filen på ett säkert ställe. Ett schemalagt jobb på GitHub väcker databasen varje vecka så att gratisprojektet inte pausas under uppehåll.</p>
+      <h3 style="font-size:24px;margin:20px 0 8px">Drift och säkerhetskopia</h3>
+      <p>Sidan lyssnar på ändringar i databasen (Supabase Realtime). Ett schemalagt jobb på GitHub väcker databasen två gånger i veckan så att gratisprojektet inte pausas. Under Administration kan all data laddas ner som en Excelfil – gör det regelbundet. Ändringar i appen görs genom att ladda upp en ny <code>index.html</code> till GitHub; ändringar i databasen görs med SQL i Supabase.</p>
 
       <p><b>Vill du bygga vidare?</b> Be Claude till exempel om statistik per bana eller att föra in säsongen 2026-27 i All-time Records när den är slut.</p>
     </div>
