@@ -101,6 +101,7 @@ td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}
 .nb p,.nw p{margin:0;white-space:pre-line;overflow-wrap:anywhere}
 .nw{border-top:1px solid var(--line);padding:16px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:start}
 .nw:first-child{border-top:0}
+.nw .nt{font-size:22px;margin:0 0 4px}
 .nw .per{font-size:13px;color:var(--mute);margin-bottom:6px}
 .st{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;margin-right:8px;background:light-dark(#e7f1eb,#21382c)}
 .st.now{background:var(--green2);color:#fff}.st.old{background:var(--line);color:var(--mute)}
@@ -239,7 +240,7 @@ body.out main>section,body.out nav,body.out #season,body.out #snote{display:none
         <tr><td>All-time Records</td><td>Titles by Player, Year by year från 2003-04 och ett staplat diagram med skala.</td></tr>
         <tr><td>Väder &amp; Banstatus</td><td>Banstatus för Ljunghusens GK, hämtad direkt från klubbens sida varje gång fliken öppnas, och en 7-dygnsprognos för Ljunghusen från SMHI och DMI.</td></tr>
         <tr><td>Så är appen byggd</td><td>Den här beskrivningen.</td></tr>
-        <tr><td>Nyheter</td><td>Syns bara för sekreteraren och administratören. Knappen <b>Registrera nyhet</b> öppnar ett fält för texten och fält för startdatum, starttid, slutdatum och sluttid, med <b>Spara nyhet</b> och <b>Avbryt</b>. Under perioden visas nyheten överst i appen för alla spelare. Alla nyheter listas med den nyaste först efter start, märkta Visas nu, Kommande eller Avslutad, och kan tas bort med <b>Ta bort</b>.</td></tr>
+        <tr><td>Nyheter</td><td>Syns bara för sekreteraren och administratören. Knappen <b>Registrera nyhet</b> öppnar fält för rubrik (en kort rad), text, startdatum, starttid, slutdatum och sluttid, med <b>Spara nyhet</b> och <b>Avbryt</b>. Under perioden visas nyheten överst i appen för alla spelare. Alla nyheter listas med den nyaste först efter start, märkta Visas nu, Kommande eller Avslutad, och kan tas bort med <b>Ta bort</b>.</td></tr>
         <tr><td>Administration</td><td>Säkerhetskopia till Excel, parametrar (aktiv säsong) och behörigheter för alla konton. Syns bara för administratören.</td></tr>
       </table>
 
@@ -252,7 +253,7 @@ body.out main>section,body.out nav,body.out #season,body.out #snote{display:none
         <tr><td><code>events</code></td><td>runda, spelare, typ (birdie, eagle, HIO, albatross, bonus), antal, hål, bonuspoäng, notering</td></tr>
         <tr><td><code>finals</code></td><td>per säsong: finalrunda, vinnare av nearest pin och longest drive, och om finalpoäng ska räknas</td></tr>
         <tr><td><code>settings</code></td><td>parametrar, t.ex. aktiv säsong</td></tr>
-        <tr><td><code>news</code></td><td>nyheter: text, start och slut. Läsare kan bara läsa nyheter som visas just nu</td></tr>
+        <tr><td><code>news</code></td><td>nyheter: rubrik, text, start och slut. Läsare kan bara läsa nyheter som visas just nu</td></tr>
         <tr><td><code>members</code></td><td>ett konto per person: e-post, kopplad spelare och roll</td></tr>
         <tr><td><code>history.json</code></td><td>säsongerna 2015-16 till 2025-26 från Excel, skrivskyddade och märkta "Från Excel"</td></tr>
       </table>
@@ -498,7 +499,7 @@ $('#exportBtn').addEventListener('click',async()=>{const msg=$('#exMsg'),btn=$('
     add('Spelare',S.players.slice().sort((a,b)=>a.name.localeCompare(b.name,'sv')).map(p=>({'Namn':p.name,'Golf-id':p.golfid||'','Hcp start':p.hcpStart||'','Hcp mitt':p.hcpMid||'','Hcp slut':p.hcpEnd||'','Färg':pcol(p.id),'Status':p.active===false?'Vilande':'Aktiv'})));
     add('Final',S.config.filter(c=>String(c.id).startsWith('final-')).map(c=>{const o={'Säsong':c.id.slice(6),'Finalrunda':rById[c.round]?.date||''};AW.forEach(a=>o[a.l]=c.awards?.[a.k]?pname(c.awards[a.k]):'');return o}));
     add('Historik',HIST.slice().reverse().map(([y,c,b,ph])=>{const who=s=>s?s.split(',').map(x=>INI[x.trim()]||x.trim()).join(', '):'';return {'Säsong':(y-1)+'-'+String(y%100).padStart(2,'0'),'Champion':who(c),'Birdie & HIO':who(b),'P/H':who(ph)}}));
-    add('Nyheter',S.news.slice().sort((a,b)=>b.start.localeCompare(a.start)).map(x=>({'Start':new Date(x.start).toLocaleString('sv-SE'),'Slut':new Date(x.end).toLocaleString('sv-SE'),'Text':x.body})));
+    add('Nyheter',S.news.slice().sort((a,b)=>b.start.localeCompare(a.start)).map(x=>({'Start':new Date(x.start).toLocaleString('sv-SE'),'Slut':new Date(x.end).toLocaleString('sv-SE'),'Rubrik':x.title||'','Text':x.body})));
     add('Inställningar',[{'Aktiv säsong':S.settings.find(s=>s.id==='params')?.activeSeason||'','Exporterad':new Date().toLocaleString('sv-SE')}]);
     const buf=X.write(wb,{bookType:'xlsx',type:'array'});
     const url=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));const a=document.createElement('a');a.href=url;a.download='POST-backup '+today()+'.xlsx';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);
@@ -589,7 +590,7 @@ function toRow(col,id,o){switch(col){
   case 'events':return {id,round_id:o.round,player_id:o.player,type:o.type,count:o.count||1,hole:o.hole||'',points:n(o.points),note:o.note||''};
   case 'config':return {season:String(id).replace(/^final-/,''),round_id:o.round||null,awards:o.awards||{},count_points:!!o.count};
   case 'settings':return {key:'activeSeason',value:o.activeSeason};
-  case 'news':return {id,body:o.body,start_at:o.start,end_at:o.end}}}
+  case 'news':return {id,title:o.title||'',body:o.body,start_at:o.start,end_at:o.end}}}
 const FROM={players:r=>({id:r.id,name:r.name,golfid:r.golfid,hcpStart:r.hcp_start,hcpMid:r.hcp_mid,hcpEnd:r.hcp_end,color:r.color,active:r.active}),
   rounds:r=>({id:r.id,date:r.date,course:r.course,holes:r.holes,loop:r.loop,weather:r.weather,temp:r.temp,wind:r.wind,greens:r.greens,breakfast:r.breakfast,note:r.note}),
   scores:r=>({id:r.id,round:r.round_id,player:r.player_id,result:r.result,holes:r.holes}),
@@ -597,7 +598,7 @@ const FROM={players:r=>({id:r.id,name:r.name,golfid:r.golfid,hcpStart:r.hcp_star
   config:r=>({id:'final-'+r.season,round:r.round_id||'',awards:r.awards||{},count:!!r.count_points}),
   settings:r=>r.key==='activeSeason'?{id:'params',activeSeason:r.value}:null,
   members:r=>r,
-  news:r=>({id:r.id,body:r.body,start:r.start_at,end:r.end_at})};
+  news:r=>({id:r.id,title:r.title||'',body:r.body,start:r.start_at,end:r.end_at})};
 async function save(col,id,obj){const {error}=await sb.from(TB[col]).upsert(toRow(col,id,obj));if(error)throw error;await reload(col)}
 async function del(col,id){const k=col==='config'?'season':'id',v=col==='config'?String(id).replace(/^final-/,''):id;
   const {error}=await sb.from(TB[col]).delete().eq(k,v);if(error)throw error;await reload(col)}
@@ -617,30 +618,31 @@ const nState=x=>{const t=Date.now(),a=Date.parse(x.start),b=Date.parse(x.end);re
 function renderNews(){
   const now=S.news.filter(x=>nState(x)==='visas').sort((a,b)=>b.start.localeCompare(a.start));
   const bar=$('#newsBar');bar.hidden=!now.length;
-  bar.innerHTML=now.map(x=>`<div class="nb" role="status"><b>Nyhet · ${esc(nWhen(x.start))}</b><p>${esc(x.body)}</p></div>`).join('');
+  bar.innerHTML=now.map(x=>`<div class="nb" role="status"><b>Nyhet · ${esc(nWhen(x.start))}${x.title?' · '+esc(x.title):''}</b><p>${esc(x.body)}</p></div>`).join('');
   const box=$('#newsList');if(!box)return;
   if(!canWrite){box.innerHTML='<p class="empty">Bara sekreteraren och administratören kan hantera nyheter.</p>';return}
   const all=S.news.slice().sort((a,b)=>b.start.localeCompare(a.start));
   const lab={visas:['now','Visas nu'],kommande:['','Kommande'],avslutad:['old','Avslutad']};
-  box.innerHTML=all.length?all.map(x=>{const [c,l]=lab[nState(x)];return `<div class="nw"><div><div class="per"><span class="st ${c}">${l}</span>${esc(nWhen(x.start))} – ${esc(nWhen(x.end))}</div><p>${esc(x.body)}</p></div>
+  box.innerHTML=all.length?all.map(x=>{const [c,l]=lab[nState(x)];return `<div class="nw"><div><div class="per"><span class="st ${c}">${l}</span>${esc(nWhen(x.start))} – ${esc(nWhen(x.end))}</div>${x.title?`<h3 class="nt">${esc(x.title)}</h3>`:''}<p>${esc(x.body)}</p></div>
     <button class="danger" data-del-news="${esc(x.id)}" data-label="Ta bort">Ta bort</button></div>`}).join(''):'<p class="empty">Inga nyheter ännu. Tryck på Registrera nyhet.</p>'}
 function newsDialog(){
   const s=new Date();s.setSeconds(0,0);const e=new Date(s.getTime()+7*864e5);
   open(`<h3>Registrera nyhet</h3><form id="nf"><div class="grid">
+    <div class="wide"><label>Rubrik<input name="title" required maxlength="80" placeholder="Kort rad, t.ex. Frukost på lördag"></label></div>
     <div class="wide"><label>Text till spelarna<textarea name="body" rows="5" required maxlength="2000" style="resize:vertical"></textarea></label></div>
     <div><label>Startdatum<input type="date" name="sd" required value="${dPart(s)}"></label></div>
     <div><label>Starttid<input type="time" name="st" required value="${tPart(s)}"></label></div>
     <div><label>Slutdatum<input type="date" name="ed" required value="${dPart(e)}"></label></div>
     <div><label>Sluttid<input type="time" name="et" required value="${tPart(e)}"></label></div>
   </div><p id="nMsg" class="danger" style="margin:0 0 8px"></p><div class="acts"><div></div><div><button type="button" id="cx">Avbryt</button><button class="pri" id="nSave">Spara nyhet</button></div></div></form>`);
-  $('#nf textarea').focus();$('#cx').onclick=close;
+  $('#nf [name=title]').focus();$('#cx').onclick=close;
   $('#nf').onsubmit=async ev=>{ev.preventDefault();if(!guard())return;const f=new FormData(ev.target),m=$('#nMsg');
-    const body=String(f.get('body')).trim();if(!body){m.textContent='Skriv en text för nyheten.';return}
+    const title=String(f.get('title')).trim(),body=String(f.get('body')).trim();if(!title){m.textContent='Skriv en rubrik för nyheten.';return}if(!body){m.textContent='Skriv en text för nyheten.';return}
     const a=new Date(f.get('sd')+'T'+f.get('st')),b=new Date(f.get('ed')+'T'+f.get('et'));
     if(isNaN(a)||isNaN(b)){m.textContent='Fyll i datum och tid.';return}
     if(b<=a){m.textContent='Slutet måste ligga efter starten.';return}
     $('#nSave').disabled=true;m.textContent='';
-    try{await save('news','n-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),{body,start:a.toISOString(),end:b.toISOString()});close()}
+    try{await save('news','n-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),{title,body,start:a.toISOString(),end:b.toISOString()});close()}
     catch(err){$('#nSave').disabled=false;m.textContent='Kunde inte spara: '+err.message}}}
 $('#newNews').addEventListener('click',()=>{if(guard())newsDialog()});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-del-news]');if(!b)return;
