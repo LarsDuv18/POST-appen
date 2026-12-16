@@ -234,12 +234,13 @@ body.out main>section,body.out nav,body.out #season,body.out #snote{display:none
     <div class="card" style="max-width:860px">
       <h2 style="font-size:32px;margin-bottom:12px">Så är appen byggd</h2>
       <p>Appen är <b>en HTML-fil</b> med HTML (struktur), CSS (utseende) och JavaScript (logik), plus filen <code>history.json</code> med äldre säsonger. Sidan ligger gratis på <b>GitHub Pages</b> och all data i en gratis <b>Supabase</b>-databas (Postgres). Allt som registreras syns direkt hos alla som är inloggade.</p>
+      <p>Överst står loggan till vänster om rubriken <b>POST Peninsula Other Season Tour</b>. Samma bild är appens ikon när man lägger appen på hemskärmen (iPhone: Dela → Lägg till på hemskärmen; Android: menyn → Installera app). Då öppnas appen i helskärm utan webbläsarens adressfält. Aktuella nyheter från sekreteraren visas som en gul ruta överst på alla flikar.</p>
 
       <h3 style="font-size:24px;margin:20px 0 8px">Flikarna</h3>
       <table class="stack" style="margin:0 0 12px">
         <tr><th>Flik</th><th>Innehåll</th></tr>
         <tr><td>Ställning</td><td>Nyckeltal, ställningstabell, kurvdiagram över ackumulerade poäng per runda (en färg per spelare) och stapeldiagram över P/H med tre decimaler.</td></tr>
-        <tr><td>Rundor</td><td>Speltillfällen med datum, bana (scrollbar lista med Skånes banor, Ljunghusen, Falsterbo och Flommen överst), slinga, antal hål, väder, frukostansvarig, kommentar och resultat med automatisk poäng. Väljer man slingan 1-9, 10-18 eller 19-27 föreslås 9 hål, annars 18.</td></tr>
+        <tr><td>Rundor</td><td>Speltillfällen med datum, bana (scrollbar lista med Skånes banor, Ljunghusen, Falsterbo och Flommen överst), slinga, antal hål, väder, frukostansvarig, kommentar och resultat med automatisk poäng. Väljer man slingan 1-9, 10-18 eller 19-27 föreslås 9 hål, annars 18. Knappen <b>Skicka resultat</b> under varje runda (bara sekreterare och administratör) skriver en färdig text med rundans resultat, birdies, frukostansvarig och säsongens ställning, som kan skickas med e-post till alla aktiva spelare (dold kopia), delas till t.ex. WhatsApp eller kopieras.</td></tr>
         <tr><td>Birdies &amp; HIO</td><td>Separat registrering. Spelare och typ är tomma från början och måste väljas, och antal (förvalt 0) måste vara minst 1. Placering i birdie-ligan och en logg.</td></tr>
         <tr><td>Spelare</td><td>Namn, golf-id, hcp, färg i diagrammen och status, med filter Alla/Aktiv/Vilande.</td></tr>
         <tr><td>Handicap</td><td>Hcp start, mitt och slut med förändring.</td></tr>
@@ -269,7 +270,7 @@ body.out main>section,body.out nav,body.out #season,body.out #snote{display:none
       <p><b>Poängen räknas ut, de sparas inte.</b> Med n spelare får platserna 1, 2 … n−1 poäng och vinnaren n+1; lika resultat delar på poängen. Birdie ger 1, eagle 5, HIO 25 och albatross 50 poäng gånger antalet. På finalen tillkommer – när reglaget står på Ja – nearest pin 5, longest drive 10 och extra birdie +10, eagle +20, HIO +40 och albatross +60. För importerade säsonger används rundpoängen som stod i Excel, och en rad "Justering enligt Excel" ser till att slutsumman stämmer. 2014-15 och äldre är markerade med * i säsongsväljaren – där finns bara vinnarna.</p>
 
       <h3 style="font-size:24px;margin:20px 0 8px">Inloggning och behörigheter</h3>
-      <p>Var och en skapar ett konto med e-post och lösenord och kan själv byta lösenord med knappen <b>Byt lösenord</b> uppe till höger. Ett nytt konto har rollen <b>Väntar</b> och ser ingenting förrän administratören har gett det en roll och kopplat det till rätt spelare under Administration. <b>Administratör</b> kan göra allt. <b>Sekreterare</b> kan registrera, ändra och ta bort spelare, rundor, birdies och finalval. <b>Läsare</b> ser allt men kan inte ändra. Reglerna ligger i själva databasen (Row Level Security), så de gäller även om någon försöker gå runt sidan.</p>
+      <p>Var och en skapar ett konto med e-post och lösenord och kan själv byta lösenord med knappen <b>Byt lösenord</b> uppe till höger. Ett nytt konto har rollen <b>Väntar</b> och ser ingenting förrän administratören har gett det en roll och kopplat det till rätt spelare under Administration. <b>Administratör</b> kan göra allt. <b>Sekreterare</b> kan registrera, ändra och ta bort spelare, rundor, birdies och finalval, skicka ut rundresultat och hantera nyheter. <b>Läsare</b> ser allt men kan inte ändra. Reglerna ligger i själva databasen (Row Level Security), så de gäller även om någon försöker gå runt sidan.</p>
 
       <h3 style="font-size:24px;margin:20px 0 8px">Säsonger</h3>
       <p>Administratören anger <b>aktiv säsong</b> under Parametrar. Alla ser den först; den som väljer ett äldre år i listan uppe till höger gör det bara för sin egen vy.</p>
@@ -279,6 +280,7 @@ body.out main>section,body.out nav,body.out #season,body.out #snote{display:none
 
       <h3 style="font-size:24px;margin:20px 0 8px">Drift och säkerhetskopia</h3>
       <p>Sidan lyssnar på ändringar i databasen (Supabase Realtime). Ett schemalagt jobb på GitHub väcker databasen två gånger i veckan så att gratisprojektet inte pausas. Under Administration kan all data laddas ner som en Excelfil – gör det regelbundet. Ändringar i appen görs genom att ladda upp en ny <code>index.html</code> till GitHub; ändringar i databasen görs med SQL i Supabase.</p>
+      <p>Filerna på GitHub: <code>index.html</code>, <code>history.json</code> och <code>manifest.json</code> (appens namn och ikon för hemskärmen) i roten, ikonerna <code>post-192.png</code> och <code>apple-touch-icon.png</code> i mappen <code>icons</code>, och väckningsjobbet i <code>.github/workflows</code>. Databasens tabeller och regler finns i SQL-filerna 01–08, som körs i ordning i Supabase.</p>
 
       <p><b>Vill du bygga vidare?</b> Be Claude till exempel om statistik per bana eller att föra in säsongen 2026-27 i All-time Records när den är slut.</p>
     </div>
