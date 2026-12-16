@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>POST – säsongsappen</title>
 <link rel="manifest" href="manifest.json">
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/post-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="theme-color" content="#1f4d3a">
 <meta name="apple-mobile-web-app-title" content="POST">
 <meta name="description" content="En app för ett golfsällskaps säsongstävling, byggd från en Excelfil. Spelare underhålls, resultat registreras per runda med automatisk poängfördelning, birdies, eagles och hole-in-one loggas separat och väder sparas per speltillfälle. Data delas mellan alla som öppnar appen. Liknar ett scorekort och en enkel tävlingstabell.">
@@ -41,7 +41,6 @@ header{background:var(--green);color:#fff;padding:22px max(5vw,16px) 0}
 header .top{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between;max-width:1240px;margin:0 auto}
 header h1{font-size:clamp(34px,6vw,52px)}
 header h1 span{color:var(--flag)}
-header .brand{display:flex;align-items:center;gap:14px}header .brand img{width:clamp(44px,7vw,64px);height:auto;flex:none;border-radius:22%}
 header p{margin:4px 0 0;color:#cfe3d7;font-size:15px}
 #status{font-size:13px;color:#cfe3d7;display:flex;align-items:center;gap:8px}
 #status i{width:9px;height:9px;border-radius:50%;background:#999;display:inline-block}
@@ -55,7 +54,7 @@ nav a[aria-current]{background:var(--bg);color:var(--ink)}
 </style>
 <header>
   <div class="top">
-    <div><div class="brand"><h1>POST <span>Peninsula</span> Other Season Tour</h1><img src="icon-192.png" alt="" width="64" height="64"></div><p>Resultat, birdies och väder för hela gänget, på samma ställe.</p></div>
+    <div><h1>POST <span>Peninsula</span> Other Season Tour</h1><p>Resultat, birdies och väder för hela gänget, på samma ställe.</p></div>
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><div style="display:flex;flex-direction:column;gap:2px"><select id="season" aria-label="Säsong"></select><small id="snote" style="color:#cfe3d7;font-size:12px" hidden>* Siffror finns ej i appen</small></div><span id="role" hidden></span><button id="pwBtn" hidden style="min-height:36px;padding:0 12px;background:transparent;color:#fff;border-color:#2f6b51">Byt lösenord</button><button id="logout" hidden style="min-height:36px;padding:0 12px;background:transparent;color:#fff;border-color:#2f6b51">Logga ut</button><div id="status"><i></i><span>Ansluter…</span></div></div>
   </div>
   <nav id="tabs">
