@@ -836,7 +836,9 @@ document.querySelector('#tabs a[href="#vader"]').addEventListener('click',()=>{i
 const views=['start','stallning','rundor','birdies','spelare','handicap','final','historik','behorighet','om','vader','nyheter'];
 function route(){const v=views.includes(location.hash.slice(1))?location.hash.slice(1):'start';if(v==='vader')loadWeather();$('#homeBtn').hidden=v==='start';
   document.querySelectorAll('section[data-view]').forEach(s=>s.classList.toggle('on',s.dataset.view===v));
-  document.querySelectorAll('#tabs a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v))}
+  document.querySelectorAll('#tabs a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v));
+  const nav=$('#tabs');if(v==='start'){nav.scrollTo({left:0,behavior:'smooth'});scrollTo({top:0,behavior:'smooth'})}
+  else{const a=nav.querySelector('[aria-current]');if(a)a.scrollIntoView({block:'nearest',inline:'nearest'})}}
 if(location.hash!=='#start')history.replaceState(null,'',location.pathname+location.search+'#start');
 addEventListener('hashchange',route);route();render();
 fetch('history.json').then(r=>r.ok?r.json():[]).then(d=>{loadHist(Array.isArray(d)?d:[]);render()}).catch(()=>{});
