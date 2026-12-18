@@ -57,10 +57,10 @@ nav a[aria-current]{background:var(--bg);color:var(--ink)}
 <header>
   <div class="top">
     <div class="brand"><img id="logo" src="icons/post-192.png" alt="POST" width="84" height="84"><div><h1>POST <span>Peninsula</span> Other Season Tour</h1><p>Resultat, birdies och väder för hela gänget, på samma ställe.</p></div></div>
-    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><div style="display:flex;flex-direction:column;gap:2px"><select id="season" aria-label="Säsong"></select><small id="snote" style="color:#cfe3d7;font-size:12px" hidden>* Siffror finns ej i appen</small></div><span id="role" hidden></span><button id="pwBtn" hidden style="min-height:36px;padding:0 12px;background:transparent;color:#fff;border-color:#2f6b51">Byt lösenord</button><button id="logout" hidden style="min-height:36px;padding:0 12px;background:transparent;color:#fff;border-color:#2f6b51">Logga ut</button><div id="status"><i></i><span>Ansluter…</span></div></div>
+    <div class="ctl" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;flex:1 1 100%"><div style="display:flex;flex-direction:column;gap:2px"><select id="season" aria-label="Säsong"></select><small id="snote" style="color:#cfe3d7;font-size:12px" hidden>* Siffror finns ej i appen</small></div><span id="role" hidden></span><button id="pwBtn" hidden style="min-height:36px;padding:0 12px;background:transparent;color:#fff;border-color:#2f6b51">Byt lösenord</button><button id="logout" hidden style="min-height:36px;padding:0 12px;background:transparent;color:#fff;border-color:#2f6b51">Logga ut</button><div id="status"><i></i><span>Ansluter…</span></div><a id="homeBtn" href="#start" hidden>Start</a></div>
   </div>
   <nav id="tabs">
-    <a href="#stallning">Ställning</a><a href="#rundor">Rundor</a><a href="#birdies">Birdies &amp; HIO</a><a href="#spelare">Spelare</a><a href="#handicap">Handicap</a><a href="#final">Final</a><a href="#historik">All-time Records</a><a href="#vader">Väder &amp; Banstatus</a><a href="#om">Så är appen byggd</a><a href="#nyheter" id="navNews" hidden>Nyheter</a><a href="#behorighet" id="navAcc" hidden>Administration</a>
+    <a href="#start">Start</a><a href="#stallning">Ställning</a><a href="#rundor">Rundor</a><a href="#birdies">Birdies &amp; HIO</a><a href="#spelare">Spelare</a><a href="#handicap">Handicap</a><a href="#final">Final</a><a href="#historik">All-time Records</a><a href="#vader">Väder &amp; Banstatus</a><a href="#om">Så är appen byggd</a><a href="#nyheter" id="navNews" hidden>Nyheter</a><a href="#behorighet" id="navAcc" hidden>Administration</a>
   </nav>
 </header>
 
@@ -102,7 +102,10 @@ td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}
 .round .d small{display:block;font-family:Inter;font-size:13px;color:var(--mute);margin-top:4px}
 .round p{margin:6px 0 0;color:var(--mute);font-size:15px}
 @media(max-width:600px){.round{grid-template-columns:1fr}table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute)}.stack td:empty{display:none}}
-#newsBar{margin-bottom:20px;display:grid;gap:10px}
+#startNews{display:grid;gap:12px}
+#homeBtn{margin-left:auto;min-height:32px;display:inline-flex;align-items:center;padding:0 14px;border-radius:99px;background:var(--flag);color:#1b1b1b;font-weight:700;font-size:14px;text-decoration:none}
+#homeBtn[hidden]{display:none}
+body.out #homeBtn{display:none}
 .nb{background:light-dark(#fff8dc,#2e2a14);border:1px solid var(--flag);border-left:6px solid var(--flag);border-radius:14px;padding:14px 18px}
 .nb b{display:block;font-family:"Barlow Condensed";font-size:20px;line-height:1.1;margin-bottom:4px}
 .nb p,.nw p{margin:0;white-space:pre-line;overflow-wrap:anywhere}
@@ -112,7 +115,6 @@ td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}
 .nw .per{font-size:13px;color:var(--mute);margin-bottom:6px}
 .st{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;margin-right:8px;background:light-dark(#e7f1eb,#21382c)}
 .st.now{background:var(--green2);color:#fff}.st.old{background:var(--line);color:var(--mute)}
-body.out #newsBar{display:none!important}
 </style>
 <style>
 body.out main>section,body.out nav,body.out #season,body.out #snote{display:none!important}
@@ -134,7 +136,13 @@ body.out main>section,body.out nav,body.out #season,body.out #snote{display:none
     </form>
   </div>
   <div id="note" class="card" hidden></div>
-  <div id="newsBar" hidden></div>
+
+  <section data-view="start">
+    <div class="card">
+      <h2 style="margin-bottom:14px">Nyheter</h2>
+      <div id="startNews"></div>
+    </div>
+  </section>
 
   <section data-view="stallning">
     <div class="kpis" id="kpis"></div>
@@ -205,7 +213,7 @@ body.out main>section,body.out nav,body.out #season,body.out #snote{display:none
   <section data-view="nyheter">
     <div class="card">
       <div class="head"><h2>Nyheter</h2><button class="pri" id="newNews">+ Registrera nyhet</button></div>
-      <p style="font-size:14px;color:var(--mute);margin:0 0 14px">En nyhet visas överst i appen för alla spelare från startdatum och starttid till slutdatum och sluttid. Den nyaste nyheten står först.</p>
+      <p style="font-size:14px;color:var(--mute);margin:0 0 14px">En nyhet visas på fliken Start för alla spelare från startdatum och starttid till slutdatum och sluttid. Den nyaste nyheten står först.</p>
       <div id="newsList"></div>
     </div>
   </section>
@@ -234,11 +242,12 @@ body.out main>section,body.out nav,body.out #season,body.out #snote{display:none
     <div class="card" style="max-width:860px">
       <h2 style="font-size:32px;margin-bottom:12px">Så är appen byggd</h2>
       <p>Appen är <b>en HTML-fil</b> med HTML (struktur), CSS (utseende) och JavaScript (logik), plus filen <code>history.json</code> med äldre säsonger. Sidan ligger gratis på <b>GitHub Pages</b> och all data i en gratis <b>Supabase</b>-databas (Postgres). Allt som registreras syns direkt hos alla som är inloggade.</p>
-      <p>Överst står loggan till vänster om rubriken <b>POST Peninsula Other Season Tour</b>. Samma bild är appens ikon när man lägger appen på hemskärmen (iPhone: Dela → Lägg till på hemskärmen; Android: menyn → Installera app). Då öppnas appen i helskärm utan webbläsarens adressfält. Aktuella nyheter från sekreteraren visas som en gul ruta överst på alla flikar.</p>
+      <p>Överst står loggan till vänster om rubriken <b>POST Peninsula Other Season Tour</b>. Samma bild är appens ikon när man lägger appen på hemskärmen (iPhone: Dela → Lägg till på hemskärmen; Android: menyn → Installera app). Då öppnas appen i helskärm utan webbläsarens adressfält. Appen öppnas på fliken <b>Start</b>, där aktuella nyheter från sekreteraren visas. På alla andra flikar finns en liten knapp <b>Start</b> längst till höger på raden med säsongsväljaren och rollen, som tar en tillbaka dit.</p>
 
       <h3 style="font-size:24px;margin:20px 0 8px">Flikarna</h3>
       <table class="stack" style="margin:0 0 12px">
         <tr><th>Flik</th><th>Innehåll</th></tr>
+        <tr><td>Start</td><td>Första fliken. Visar de nyheter som är aktuella just nu, med rubrik, tid och text, den nyaste först. Finns inga visas "Inga aktuella nyheter just nu".</td></tr>
         <tr><td>Ställning</td><td>Nyckeltal, ställningstabell, kurvdiagram över ackumulerade poäng per runda (en färg per spelare) och stapeldiagram över P/H med tre decimaler.</td></tr>
         <tr><td>Rundor</td><td>Speltillfällen med datum, bana (scrollbar lista med Skånes banor, Ljunghusen, Falsterbo och Flommen överst), slinga, antal hål, väder, frukostansvarig, kommentar och resultat med automatisk poäng. Väljer man slingan 1-9, 10-18 eller 19-27 föreslås 9 hål, annars 18. Knappen <b>Skicka resultat</b> under varje runda (bara sekreterare och administratör) skriver en färdig text med rundans resultat, birdies, frukostansvarig och säsongens ställning, som kan skickas med e-post till alla aktiva spelare (dold kopia), delas till t.ex. WhatsApp eller kopieras.</td></tr>
         <tr><td>Birdies &amp; HIO</td><td>Separat registrering. Spelare och typ är tomma från början och måste väljas, och antal (förvalt 0) måste vara minst 1. Placering i birdie-ligan och en logg.</td></tr>
@@ -248,7 +257,7 @@ body.out main>section,body.out nav,body.out #season,body.out #snote{display:none
         <tr><td>All-time Records</td><td>Titles by Player, Year by year från 2003-04 och ett staplat diagram med skala.</td></tr>
         <tr><td>Väder &amp; Banstatus</td><td>Banstatus för Ljunghusens GK, hämtad direkt från klubbens sida varje gång fliken öppnas, och en 7-dygnsprognos för Ljunghusen från SMHI och DMI.</td></tr>
         <tr><td>Så är appen byggd</td><td>Den här beskrivningen.</td></tr>
-        <tr><td>Nyheter</td><td>Syns bara för sekreteraren och administratören. Knappen <b>Registrera nyhet</b> öppnar fält för rubrik (en kort rad), text, startdatum, starttid, slutdatum och sluttid, med <b>Spara nyhet</b> och <b>Avbryt</b>. Under perioden visas nyheten överst i appen för alla spelare. Alla nyheter listas med den nyaste först efter start, märkta Visas nu, Kommande eller Avslutad, och kan tas bort med <b>Ta bort</b>.</td></tr>
+        <tr><td>Nyheter</td><td>Syns bara för sekreteraren och administratören. Knappen <b>Registrera nyhet</b> öppnar fält för rubrik (en kort rad), text, startdatum, starttid, slutdatum och sluttid, med <b>Spara nyhet</b> och <b>Avbryt</b>. Under perioden visas nyheten på fliken Start för alla spelare. Alla nyheter listas med den nyaste först efter start, märkta Visas nu, Kommande eller Avslutad, och kan tas bort med <b>Ta bort</b>.</td></tr>
         <tr><td>Administration</td><td>Säkerhetskopia till Excel, parametrar (aktiv säsong) och behörigheter för alla konton. Syns bara för administratören.</td></tr>
       </table>
 
@@ -626,8 +635,7 @@ const nWhen=iso=>{const d=new Date(iso);return d.toLocaleDateString('sv-SE',{wee
 const nState=x=>{const t=Date.now(),a=Date.parse(x.start),b=Date.parse(x.end);return t<a?'kommande':t>=b?'avslutad':'visas'};
 function renderNews(){
   const now=S.news.filter(x=>nState(x)==='visas').sort((a,b)=>b.start.localeCompare(a.start));
-  const bar=$('#newsBar');bar.hidden=!now.length;
-  bar.innerHTML=now.map(x=>`<div class="nb" role="status"><b>Nyhet · ${esc(nWhen(x.start))}${x.title?' · '+esc(x.title):''}</b><p>${esc(x.body)}</p></div>`).join('');
+  $('#startNews').innerHTML=now.length?now.map(x=>`<div class="nb"><b>Nyhet · ${esc(nWhen(x.start))}${x.title?' · '+esc(x.title):''}</b><p>${esc(x.body)}</p></div>`).join(''):'<p class="empty">Inga aktuella nyheter just nu.</p>';
   const box=$('#newsList');if(!box)return;
   if(!canWrite){box.innerHTML='<p class="empty">Bara sekreteraren och administratören kan hantera nyheter.</p>';return}
   const all=S.news.slice().sort((a,b)=>b.start.localeCompare(a.start));
@@ -825,8 +833,8 @@ async function loadWeather(force){loadStatus();if(!force&&Date.now()-WX.at<30*60
   $('#wxInfo').textContent=(msg.join(' ')||'Prognos för golfbanan i Ljunghusen, hämtad '+new Date().toLocaleTimeString('sv-SE',{hour:'2-digit',minute:'2-digit'})+'.')+ref}
 $('#wxReload').addEventListener('click',()=>loadWeather(true));
 document.querySelector('#tabs a[href="#vader"]').addEventListener('click',()=>{if(location.hash==='#vader')loadStatus()});
-const views=['stallning','rundor','birdies','spelare','handicap','final','historik','behorighet','om','vader','nyheter'];
-function route(){const v=views.includes(location.hash.slice(1))?location.hash.slice(1):'stallning';if(v==='vader')loadWeather();
+const views=['start','stallning','rundor','birdies','spelare','handicap','final','historik','behorighet','om','vader','nyheter'];
+function route(){const v=views.includes(location.hash.slice(1))?location.hash.slice(1):'start';if(v==='vader')loadWeather();$('#homeBtn').hidden=v==='start';
   document.querySelectorAll('section[data-view]').forEach(s=>s.classList.toggle('on',s.dataset.view===v));
   document.querySelectorAll('#tabs a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v))}
 addEventListener('hashchange',route);route();render();
