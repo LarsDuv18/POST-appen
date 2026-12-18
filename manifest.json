@@ -1,7 +1,7 @@
 {
   "name": "POST – Peninsula other season tour",
   "short_name": "POST",
-  "start_url": "./",
+  "start_url": "./#start",
   "scope": "./",
   "display": "standalone",
   "background_color": "#1f4d3a",

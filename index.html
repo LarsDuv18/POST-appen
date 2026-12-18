@@ -242,7 +242,7 @@ body.out main>section,body.out nav,body.out #season,body.out #snote{display:none
     <div class="card" style="max-width:860px">
       <h2 style="font-size:32px;margin-bottom:12px">Så är appen byggd</h2>
       <p>Appen är <b>en HTML-fil</b> med HTML (struktur), CSS (utseende) och JavaScript (logik), plus filen <code>history.json</code> med äldre säsonger. Sidan ligger gratis på <b>GitHub Pages</b> och all data i en gratis <b>Supabase</b>-databas (Postgres). Allt som registreras syns direkt hos alla som är inloggade.</p>
-      <p>Överst står loggan till vänster om rubriken <b>POST Peninsula Other Season Tour</b>. Samma bild är appens ikon när man lägger appen på hemskärmen (iPhone: Dela → Lägg till på hemskärmen; Android: menyn → Installera app). Då öppnas appen i helskärm utan webbläsarens adressfält. Appen öppnas på fliken <b>Start</b>, där aktuella nyheter från sekreteraren visas. På alla andra flikar finns en liten knapp <b>Start</b> längst till höger på raden med säsongsväljaren och rollen, som tar en tillbaka dit.</p>
+      <p>Överst står loggan till vänster om rubriken <b>POST Peninsula Other Season Tour</b>. Samma bild är appens ikon när man lägger appen på hemskärmen (iPhone: Dela → Lägg till på hemskärmen; Android: menyn → Installera app). Då öppnas appen i helskärm utan webbläsarens adressfält. Appen öppnas alltid på fliken <b>Start</b>, även om man senast var på en annan flik eller har sparat en länk till en viss flik, där aktuella nyheter från sekreteraren visas. På alla andra flikar finns en liten knapp <b>Start</b> längst till höger på raden med säsongsväljaren och rollen, som tar en tillbaka dit.</p>
 
       <h3 style="font-size:24px;margin:20px 0 8px">Flikarna</h3>
       <table class="stack" style="margin:0 0 12px">
@@ -837,6 +837,7 @@ const views=['start','stallning','rundor','birdies','spelare','handicap','final'
 function route(){const v=views.includes(location.hash.slice(1))?location.hash.slice(1):'start';if(v==='vader')loadWeather();$('#homeBtn').hidden=v==='start';
   document.querySelectorAll('section[data-view]').forEach(s=>s.classList.toggle('on',s.dataset.view===v));
   document.querySelectorAll('#tabs a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v))}
+if(location.hash!=='#start')history.replaceState(null,'',location.pathname+location.search+'#start');
 addEventListener('hashchange',route);route();render();
 fetch('history.json').then(r=>r.ok?r.json():[]).then(d=>{loadHist(Array.isArray(d)?d:[]);render()}).catch(()=>{});
 
