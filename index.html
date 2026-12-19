@@ -258,7 +258,7 @@ body.out main>section,body.out nav,body.out #season,body.out #snote{display:none
         <tr><td>Väder &amp; Banstatus</td><td>Banstatus för Ljunghusens GK, hämtad direkt från klubbens sida varje gång fliken öppnas, och en 7-dygnsprognos för Ljunghusen från SMHI och DMI.</td></tr>
         <tr><td>Så är appen byggd</td><td>Den här beskrivningen.</td></tr>
         <tr><td>Nyheter</td><td>Syns bara för sekreteraren och administratören. Knappen <b>Registrera nyhet</b> öppnar fält för rubrik (en kort rad), text, startdatum, starttid, slutdatum och sluttid, med <b>Spara nyhet</b> och <b>Avbryt</b>. Under perioden visas nyheten på fliken Start för alla spelare. Alla nyheter listas med den nyaste först efter start, märkta Visas nu, Kommande eller Avslutad, och kan tas bort med <b>Ta bort</b>.</td></tr>
-        <tr><td>Administration</td><td>Säkerhetskopia till Excel, parametrar (aktiv säsong) och behörigheter för alla konton. Syns bara för administratören.</td></tr>
+        <tr><td>Administration</td><td>Konton: <b>+ Nytt konto</b> skapar ett konto med e-post, lösenord, roll och spelare. <b>Uppdatera</b> på varje rad ändrar e-post, sätter nytt lösenord eller tar bort kontot (inte sitt eget). Ändringarna gäller direkt utan mejl och görs av databasfunktioner som bara administratören får anropa. Säkerhetskopia till Excel, parametrar (aktiv säsong) och behörigheter för alla konton. Syns bara för administratören.</td></tr>
       </table>
 
       <h3 style="font-size:24px;margin:20px 0 8px">Datan</h3>
@@ -289,7 +289,7 @@ body.out main>section,body.out nav,body.out #season,body.out #snote{display:none
 
       <h3 style="font-size:24px;margin:20px 0 8px">Drift och säkerhetskopia</h3>
       <p>Sidan lyssnar på ändringar i databasen (Supabase Realtime). Ett schemalagt jobb på GitHub väcker databasen två gånger i veckan så att gratisprojektet inte pausas. Under Administration kan all data laddas ner som en Excelfil – gör det regelbundet. Ändringar i appen görs genom att ladda upp en ny <code>index.html</code> till GitHub; ändringar i databasen görs med SQL i Supabase.</p>
-      <p>Filerna på GitHub: <code>index.html</code>, <code>history.json</code> och <code>manifest.json</code> (appens namn och ikon för hemskärmen) i roten, ikonerna <code>post-192.png</code> och <code>apple-touch-icon.png</code> i mappen <code>icons</code>, och väckningsjobbet i <code>.github/workflows</code>. Databasens tabeller och regler finns i SQL-filerna 01–08, som körs i ordning i Supabase.</p>
+      <p>Filerna på GitHub: <code>index.html</code>, <code>history.json</code> och <code>manifest.json</code> (appens namn och ikon för hemskärmen) i roten, ikonerna <code>post-192.png</code> och <code>apple-touch-icon.png</code> i mappen <code>icons</code>, och väckningsjobbet i <code>.github/workflows</code>. Databasens tabeller och regler finns i SQL-filerna 01–10, som körs i ordning i Supabase.</p>
 
       <p><b>Vill du bygga vidare?</b> Be Claude till exempel om statistik per bana eller att föra in säsongen 2026-27 i All-time Records när den är slut.</p>
     </div>
@@ -496,12 +496,36 @@ async function renderAccess(){const box=$('#access');if(!box)return;$('#paramsCa
   const pl=S.players.filter(p=>p.active!==false).sort((a,b)=>a.name.localeCompare(b.name,'sv'));
   const wait=ms.filter(m=>m.role==='vantar').length;
   const no=pl.filter(p=>!ms.some(m=>m.player_id===p.id));
-  box.innerHTML=(wait?`<p class="danger" style="margin:0 0 10px;font-weight:600">${wait} ${wait===1?'konto väntar':'konton väntar'} på godkännande – välj en roll.</p>`:'')+
-    `<div class="scroll"><table class="stack"><tr><th>Konto (e-post)</th><th>Spelare</th><th>Roll</th><th>Skapat</th></tr>${ms.length?ms.map(m=>`<tr><td>${esc(m.email||'')}${m.user_id===meId?' (du)':''}</td>
+  box.innerHTML=`<div style="display:flex;justify-content:flex-end;margin:0 0 10px"><button class="pri" id="newAcc">+ Nytt konto</button></div>`+(wait?`<p class="danger" style="margin:0 0 10px;font-weight:600">${wait} ${wait===1?'konto väntar':'konton väntar'} på godkännande – välj en roll.</p>`:'')+
+    `<div class="scroll"><table class="stack"><tr><th>Konto (e-post)</th><th>Spelare</th><th>Roll</th><th>Skapat</th><th></th></tr>${ms.length?ms.map(m=>`<tr><td>${esc(m.email||'')}${m.user_id===meId?' (du)':''}</td>
       <td><select data-mplayer="${esc(m.user_id)}" aria-label="Spelare"><option value="">–</option>${pl.map(p=>`<option value="${esc(p.id)}" ${p.id===m.player_id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></td>
       <td><select data-mrole="${esc(m.user_id)}" aria-label="Roll" ${m.user_id===meId?'disabled':''}>${['vantar','lasare','sekreterare','admin'].map(r=>`<option value="${r}" ${r===m.role?'selected':''}>${r==='vantar'?'Väntar':ROLEN[r]}</option>`).join('')}</select></td>
-      <td>${esc(m.created_at?new Date(m.created_at).toLocaleDateString('sv-SE'):'')}</td></tr>`).join(''):'<tr><td colspan="4" class="empty">Inga konton än.</td></tr>'}</table></div>`+
+      <td>${esc(m.created_at?new Date(m.created_at).toLocaleDateString('sv-SE'):'')}</td><td><button data-acc="${esc(m.user_id)}" style="min-height:34px;padding:0 12px">Uppdatera</button></td></tr>`).join(''):'<tr><td colspan="5" class="empty">Inga konton än.</td></tr>'}</table></div>`+
     (no.length?`<p style="font-size:14px;color:var(--mute);margin:14px 0 0">Spelare utan konto: ${no.map(p=>esc(p.name)).join(', ')}.</p>`:'')}
+const ROLEOPT=sel=>['vantar','lasare','sekreterare','admin'].map(r=>`<option value="${r}" ${r===sel?'selected':''}>${r==='vantar'?'Väntar':ROLEN[r]}</option>`).join('');
+const rpcErr=err=>String(err?.message||err).replace(/^.*?ERROR:\s*/,'');
+function accountDialog(uid){const m=uid?S.members.find(x=>x.user_id===uid):null;if(uid&&!m)return;
+  const pl=S.players.filter(p=>p.active!==false).sort((a,b)=>a.name.localeCompare(b.name,'sv'));const self=uid===meId;
+  open(`<h3>${m?'Uppdatera konto':'Nytt konto'}</h3><form id="af"><div class="grid">
+    <div class="wide"><label>E-post<input type="email" name="email" required value="${esc(m?.email||'')}" autocomplete="off"></label></div>
+    <div class="wide"><label>${m?'Nytt lösenord (lämna tomt för att behålla)':'Lösenord'}<input type="text" name="pw" minlength="8" ${m?'':'required'} autocomplete="off" placeholder="minst 8 tecken"></label></div>
+    ${m?'':`<div><label>Roll<select name="role">${ROLEOPT('lasare')}</select></label></div>
+    <div><label>Spelare<select name="player"><option value="">–</option>${pl.filter(p=>!S.members.some(x=>x.player_id===p.id)).map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select></label></div>`}
+  </div><p id="aMsg" class="danger" style="margin:0 0 8px"></p>
+  <div class="acts"><div>${m&&!self?'<button type="button" class="danger" id="aDel" data-label="Ta bort konto">Ta bort konto</button>':''}</div><div><button type="button" id="cx">Avbryt</button><button class="pri" id="aSave">${m?'Spara':'Skapa konto'}</button></div></div>
+  ${m?'<p style="font-size:13px;color:var(--mute);margin:10px 0 0">Ändringen gäller direkt. Inget mejl skickas – berätta själv för spelaren om ny e-post eller nytt lösenord. Roll och spelare ändras i tabellen.</p>':'<p style="font-size:13px;color:var(--mute);margin:10px 0 0">Kontot kan logga in direkt. Be spelaren byta lösenord med Byt lösenord.</p>'}</form>`);
+  $('#cx').onclick=close;
+  if($('#aDel'))$('#aDel').onclick=e=>armDelete(e.currentTarget,async()=>{try{const {error}=await sb.rpc('admin_delete_account',{p_user:uid});if(error)throw error;await reload('members');close()}catch(err){$('#aMsg').textContent=rpcErr(err)}});
+  $('#af').onsubmit=async ev=>{ev.preventDefault();const f=new FormData(ev.target),msg=$('#aMsg'),btn=$('#aSave');
+    const email=String(f.get('email')).trim().toLowerCase(),pw=String(f.get('pw')||'');msg.textContent='';
+    if(pw&&pw.length<8){msg.textContent='Lösenordet måste ha minst 8 tecken.';return}
+    btn.disabled=true;
+    try{if(!m){const {error}=await sb.rpc('admin_create_account',{p_email:email,p_password:pw,p_role:f.get('role'),p_player:f.get('player')||null});if(error)throw error}
+      else{if(email!==String(m.email||'').toLowerCase()){const {error}=await sb.rpc('admin_set_email',{p_user:uid,p_email:email});if(error)throw error}
+        if(pw){const {error}=await sb.rpc('admin_set_password',{p_user:uid,p_password:pw});if(error)throw error}}
+      await reload('members');close();note(m?'Kontot är uppdaterat.':'Kontot '+email+' är skapat.');setTimeout(()=>note(''),5000)}
+    catch(err){btn.disabled=false;msg.textContent=rpcErr(err)}}}
+document.addEventListener('click',e=>{if(!isAdmin||!sb)return;if(e.target.closest('#newAcc'))accountDialog(null);else{const b=e.target.closest('[data-acc]');if(b)accountDialog(b.dataset.acc)}});
 function loadXLSX(){return window.XLSX?Promise.resolve(window.XLSX):new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=()=>ok(window.XLSX);s.onerror=()=>no(new Error('Kunde inte ladda Excel-biblioteket'));document.head.appendChild(s)})}
 $('#exportBtn').addEventListener('click',async()=>{const msg=$('#exMsg'),btn=$('#exportBtn');btn.disabled=true;msg.className='';msg.textContent='Skapar Excelfilen…';
   try{
