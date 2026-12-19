@@ -599,7 +599,7 @@ function roundText(rid){const r=S.rounds.find(x=>x.id===rid);if(!r)return '';con
   if(r.breakfast){L.push('');L.push('Frukost: '+pname(r.breakfast))}
   const keep=season;season=seasonOf(r.date);const t=table().filter(x=>x.played);season=keep;
   if(t.length){L.push('');L.push('Ställning '+seasonOf(r.date)+':');let q=0,pv=null;t.forEach((x,i)=>{if(x.tot!==pv){q=i+1;pv=x.tot}L.push(q+'. '+x.p.name+' '+fmt(x.tot)+' p')})}
-  L.push('');L.push('Hälsningar POST-appen'+(location.protocol.startsWith('http')?' – '+location.origin+location.pathname:''));return L.join('\n')}
+  L.push('');L.push('Hälsningar');L.push('Hr. Sekreterare');if(location.protocol.startsWith('http')){L.push('');L.push('Appen: '+location.origin+location.pathname)}return L.join('\n')}
 async function sendDialog(rid){const r=S.rounds.find(x=>x.id===rid);if(!r)return;const txt=roundText(rid);
   open(`<h3>Skicka resultat</h3><p id="sdTo" style="font-size:14px;color:var(--mute);margin:0 0 10px">Hämtar mottagare…</p>
     <label>Meddelande (kan ändras)<textarea id="sdTxt" rows="14" style="font-family:inherit">${esc(txt)}</textarea></label>
