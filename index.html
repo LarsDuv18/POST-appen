@@ -56,7 +56,7 @@ nav a[aria-current]{background:var(--bg);color:var(--ink)}
 </style>
 <header>
   <div class="top">
-    <div class="brand"><img id="logo" src="icons/post-192.png" alt="POST" width="84" height="84"><div><h1>POST <span>Peninsula</span> Other Season Tour</h1><p>Resultat, birdies och väder för hela gänget, på samma ställe.</p></div></div>
+    <div class="brand"><img id="logo" src="icons/post-192.png" alt="POST" width="84" height="84"><div><h1>POST</h1><p>Resultat, birdies och väder för hela gänget, på samma ställe.</p></div></div>
     <div class="ctl" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;flex:1 1 100%"><div style="display:flex;flex-direction:column;gap:2px"><select id="season" aria-label="Säsong"></select><small id="snote" style="color:#cfe3d7;font-size:12px" hidden>* Siffror finns ej i appen</small></div><span id="role" hidden></span><button id="pwBtn" hidden style="min-height:36px;padding:0 12px;background:transparent;color:#fff;border-color:#2f6b51">Byt lösenord</button><button id="logout" hidden style="min-height:36px;padding:0 12px;background:transparent;color:#fff;border-color:#2f6b51">Logga ut</button><div id="status"><i></i><span>Ansluter…</span></div><a id="homeBtn" href="#start" hidden>Start</a></div>
   </div>
   <nav id="tabs">
@@ -242,7 +242,7 @@ body.out main>section,body.out nav,body.out #season,body.out #snote{display:none
     <div class="card" style="max-width:860px">
       <h2 style="font-size:32px;margin-bottom:12px">Så är appen byggd</h2>
       <p>Appen är <b>en HTML-fil</b> med HTML (struktur), CSS (utseende) och JavaScript (logik), plus filen <code>history.json</code> med äldre säsonger. Sidan ligger gratis på <b>GitHub Pages</b> och all data i en gratis <b>Supabase</b>-databas (Postgres). Allt som registreras syns direkt hos alla som är inloggade.</p>
-      <p>Överst står loggan till vänster om rubriken <b>POST Peninsula Other Season Tour</b>. Samma bild är appens ikon när man lägger appen på hemskärmen (iPhone: Dela → Lägg till på hemskärmen; Android: menyn → Installera app). Då öppnas appen i helskärm utan webbläsarens adressfält. Appen öppnas alltid på fliken <b>Start</b>, även om man senast var på en annan flik eller har sparat en länk till en viss flik, där aktuella nyheter från sekreteraren visas. På alla andra flikar finns en liten knapp <b>Start</b> längst till höger på raden med säsongsväljaren och rollen, som tar en tillbaka dit.</p>
+      <p>Överst står loggan till vänster om rubriken <b>POST</b>. Samma bild är appens ikon när man lägger appen på hemskärmen (iPhone: Dela → Lägg till på hemskärmen; Android: menyn → Installera app). Då öppnas appen i helskärm utan webbläsarens adressfält. Appen öppnas alltid på fliken <b>Start</b>, även om man senast var på en annan flik eller har sparat en länk till en viss flik, där aktuella nyheter från sekreteraren visas. På alla andra flikar finns en liten knapp <b>Start</b> längst till höger på raden med säsongsväljaren och rollen, som tar en tillbaka dit.</p>
 
       <h3 style="font-size:24px;margin:20px 0 8px">Flikarna</h3>
       <table class="stack" style="margin:0 0 12px">
